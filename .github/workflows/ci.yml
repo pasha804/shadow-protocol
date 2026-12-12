@@ -1,4 +1,4 @@
-name: CI Verification
+name: CI & Auto-Deploy
 
 on:
   push:
@@ -28,8 +28,45 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Production Vite build check
+      - name: Production Vite build
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  deploy-cloudflare-pages:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Check Cloudflare API token availability
+        id: check_secret
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CF_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Notice: Add CLOUDFLARE_API_TOKEN in GitHub Repository Secrets to enable automatic Cloudflare Pages deploy on push."
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.check_secret.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 67ec86d7e5342b8d5434f0ab21ed93e1
+          command: pages deploy dist --project-name=shadow-protocol --branch=main --commit-dirty=true

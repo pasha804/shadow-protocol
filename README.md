@@ -2,7 +2,8 @@
 
 A 2D top-down tactical spy/social-deduction HTML5 multiplayer game built with **React 19**, **Phaser 3**, **TypeScript**, **Vite**, **Anime.js**, **Motion**, and **Supabase** (`Postgres` + `Realtime`), hosted on **Cloudflare Pages** (100% Free Tier).
 
-Live URL: https://shadow-protocol-bc7.pages.dev
+- **Live Game URL:** https://shadow-protocol-bc7.pages.dev
+- **GitHub Repository:** https://github.com/pasha804/shadow-protocol
 
 ## Features
 - **Game Modes:** Instant **Play Solo Ops** (smart AI bots with waypoint navigation & witness logic) and **Create Squad Room / Join Code** (online multiplayer via Supabase Realtime).
@@ -18,14 +19,14 @@ Live URL: https://shadow-protocol-bc7.pages.dev
 ## Tech Stack (100% Free Tier)
 - **Frontend & 2D Engine:** React 19, Phaser 3.87, Vite 6, TypeScript 5.7, Anime.js, Motion
 - **Backend & Realtime:** Supabase Free Tier (`profiles`, `rooms`, `match_results`, Realtime broadcast + presence)
-- **Hosting & Auto-Deploy:** Cloudflare Pages (`shadow-protocol`)
+- **Hosting & CI/CD:** Cloudflare Pages (`shadow-protocol`) + GitHub Actions
 
 ## Local Development
 1. Install dependencies:
    ```bash
    npm install
    ```
-2. Copy `.env.example` to `.env.local` and set:
+2. Copy `.env.example` to `.env.local` and configure:
    ```env
    VITE_SUPABASE_URL=https://idcxkegtirqpqywrhdtl.supabase.co
    VITE_SUPABASE_PUBLISHABLE_KEY=<your-publishable-key>
@@ -41,10 +42,10 @@ Live URL: https://shadow-protocol-bc7.pages.dev
    npm run build
    ```
 
-## Auto-Deploy Workflow
-- **Cloudflare Pages Build Config:**
-  - Production branch: `main`
-  - Build command: `npm run build`
-  - Output directory: `dist`
-  - Environment variables configured in Cloudflare Pages: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
-- **Database Schema:** Stored under `supabase/migrations/20261212000000_init_shadow_protocol.sql`.
+## Auto-Deploy Workflow (`git push` -> Live Site)
+Every push to `main` automatically runs TypeScript checking, Vitest unit tests, and the production Vite build in `.github/workflows/ci.yml`:
+1. GitHub repository variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) are already configured.
+2. Cloudflare Pages (`shadow-protocol`) build configuration (`npm run build` -> `dist`) and environment variables are configured.
+3. To enable one-step auto-deployment from `main` -> Cloudflare Pages (`https://shadow-protocol-bc7.pages.dev`):
+   - Add `CLOUDFLARE_API_TOKEN` (with **Cloudflare Pages: Edit** permission) to **GitHub -> Settings -> Secrets and variables -> Actions -> Repository secrets**, OR connect the Cloudflare Pages GitHub App from the Cloudflare Dashboard.
+4. **Database Schema:** Version-controlled under `supabase/migrations/20261212000000_init_shadow_protocol.sql`.
