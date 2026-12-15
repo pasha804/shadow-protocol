@@ -91,6 +91,7 @@ export type TableEventKind =
   | 'reversed'
   | 'uno_called'
   | 'uno_caught'
+  | 'player_finished'
   | 'round_won';
 
 export interface TableEvent {
@@ -132,6 +133,7 @@ export interface UnoMatchState {
   turnTimerRemaining: number;
   lastEvent: TableEvent | null;
   eventSeq: number;
+  finishOrder: string[];
   winnerId: string | null;
   winReason: string | null;
   startedAt: number;
@@ -149,7 +151,8 @@ export type UnoAction =
   | { type: 'pass_turn'; playerId: string }
   | { type: 'call_uno'; playerId: string }
   | { type: 'catch_uno'; catcherId: string }
-  | { type: 'timeout_turn'; playerId: string };
+  | { type: 'timeout_turn'; playerId: string }
+  | { type: 'finish_now' };
 
 export interface PlayerProfile {
   id: string;

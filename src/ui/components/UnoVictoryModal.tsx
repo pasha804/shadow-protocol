@@ -27,7 +27,13 @@ export function UnoVictoryModal({
   const winner = matchState.winnerId ? matchState.players[matchState.winnerId] : null;
   const didWin = matchState.winnerId === localId;
   const lvl = getLevelProgress(totalXpAfter);
-  const ranked = Object.values(matchState.players).sort((a, b) => a.cardCount - b.cardCount);
+  const finishOrder = matchState.finishOrder ?? [];
+  const ranked = [
+    ...finishOrder.map((id) => matchState.players[id]).filter(Boolean),
+    ...Object.values(matchState.players)
+      .filter((p) => !finishOrder.includes(p.id))
+      .sort((a, b) => a.cardCount - b.cardCount)
+  ];
 
   return (
     <div
@@ -169,8 +175,8 @@ export function UnoVictoryModal({
                 border: `1px solid ${idx === 0 ? '#F59E0B' : 'var(--border-steel)'}`
               }}
             >
-              <div className="font-mono" style={{ fontSize: 10, color: '#94A3B8' }}>
-                #{idx + 1} • LVL {p.level}
+              <div className="font-mono" style={{ fontSize: 10, color: idx === 0 ? '#F6CE6E' : idx === 1 ? '#E2E8F0' : idx === 2 ? '#F59E0B' : '#94A3B8', fontWeight: 700 }}>
+                {idx === 0 ? '🥇 1ST' : idx === 1 ? '🥈 2ND' : idx === 2 ? '🥉 3RD' : `#${idx + 1}TH`} • LVL {p.level}
               </div>
               <div
                 className="font-display"
@@ -184,7 +190,7 @@ export function UnoVictoryModal({
                 {p.codename}
               </div>
               <div className="font-mono" style={{ fontSize: 11, color: '#CBD5E1', marginTop: 4 }}>
-                {p.cardCount === 0 ? 'WINNER' : `${p.cardCount} CARDS`}
+                {p.cardCount === 0 ? (idx === 0 ? 'CHAMPION' : `FINISHED #${idx + 1}`) : `${p.cardCount} CARDS LEFT`}
               </div>
             </div>
           ))}

@@ -15,9 +15,11 @@ import {
   RefreshCw,
   Send,
   Shield,
+  Swords,
   Users,
   Volume2,
   VolumeX,
+  X,
   Zap
 } from 'lucide-react';
 import { getLevelProgress } from '../../engine/progression';
@@ -70,6 +72,7 @@ interface UnoLobbyProps {
   errorMessage: string | null;
   muted: boolean;
   onToggleMute: () => void;
+  onOpenRpsGame: () => void;
 }
 
 const BACK_CHOICES: Array<{ id: CardBackStyle; label: string }> = [
@@ -154,13 +157,15 @@ export function UnoLobby({
   busyMessage,
   errorMessage,
   muted,
-  onToggleMute
+  onToggleMute,
+  onOpenRpsGame
 }: UnoLobbyProps) {
   const [tab, setTab] = useState<'play' | 'rooms' | 'world' | 'cards' | 'ranks'>('play');
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState(false);
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number>(2);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [worldDrawerOpen, setWorldDrawerOpen] = useState(false);
   const [worldDraft, setWorldDraft] = useState('');
   const [squadDraft, setSquadDraft] = useState('');
   const [rules, setRules] = useState<HouseRules>({
@@ -320,6 +325,28 @@ export function UnoLobby({
               {label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={onOpenRpsGame}
+            className="font-display"
+            style={{
+              padding: '7px 14px',
+              borderRadius: 999,
+              border: '1px solid rgba(244, 63, 94, 0.55)',
+              background: 'linear-gradient(135deg, rgba(225, 29, 72, 0.28), rgba(245, 158, 11, 0.2))',
+              color: '#FDE68A',
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: '0.07em',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6
+            }}
+          >
+            <Swords size={13} color="#FB7185" />
+            SHINOBI RPS (59)
+          </button>
         </nav>
 
         {/* Agent Profile Button (Opens Dedicated Profile Modal — No Accidental Name Edits) */}
@@ -1181,98 +1208,54 @@ export function UnoLobby({
                   })}
                 </div>
               </div>
-              {/* Live Global World Chat Strip (Interactive Dashboard Pulse) */}
-              <div
+              {/* Game #2 Quick Launch Strip: Shinobi RPS Card Battle */}
+              <button
+                type="button"
+                onClick={onOpenRpsGame}
                 className="brass-frame"
                 style={{
                   padding: '12px 16px',
                   borderRadius: 14,
                   width: '100%',
                   maxWidth: 460,
+                  borderColor: 'rgba(244, 63, 94, 0.45)',
+                  background: 'linear-gradient(135deg, rgba(30, 12, 20, 0.94) 0%, rgba(10, 14, 20, 0.96) 100%)',
                   display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 12,
+                  cursor: 'pointer',
+                  textAlign: 'left'
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <Globe size={13} color="#34D399" />
-                    <span className="font-mono" style={{ fontSize: 10, color: '#6EE7B7', fontWeight: 700, letterSpacing: '0.14em' }}>
-                      WORLD LOUNGE • {onlineCount} ONLINE
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setTab('world')}
-                    className="font-mono"
+                <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                  <div
                     style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#F6CE6E',
-                      fontSize: 10,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    OPEN FULL CHAT →
-                  </button>
-                </div>
-
-                <div style={{ maxHeight: 74, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {worldMessages.length === 0 ? (
-                    <div className="font-mono" style={{ fontSize: 10.5, color: '#9CA3AF' }}>
-                      Say salam or drop a room code to invite players worldwide!
-                    </div>
-                  ) : (
-                    worldMessages.slice(-4).map((m) => (
-                      <div key={m.id} style={{ fontSize: 11.5, lineHeight: 1.3 }}>
-                        <span className="font-mono" style={{ fontSize: 9.5, color: '#9CA3AF' }}>
-                          [L{m.senderLevel}]{' '}
-                        </span>
-                        <strong style={{ color: SUIT_PALETTES[m.senderColor]?.hex ?? '#F6CE6E' }}>
-                          {m.senderName}:{' '}
-                        </strong>
-                        <span style={{ color: '#E5E7EB' }}>{m.text}</span>
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <input
-                    value={worldDraft}
-                    maxLength={120}
-                    onChange={(e) => setWorldDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') submitWorldMsg();
-                    }}
-                    placeholder="Send message to World Chat..."
-                    style={{
-                      flex: 1,
-                      background: 'rgba(6, 9, 13, 0.85)',
-                      border: '1px solid rgba(255,255,255,0.12)',
-                      borderRadius: 8,
-                      padding: '6px 10px',
-                      color: '#FAF8F2',
-                      fontSize: 11.5,
-                      outline: 'none'
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={submitWorldMsg}
-                    className="btn-gold"
-                    style={{
-                      padding: '0 12px',
-                      borderRadius: 8,
-                      cursor: 'pointer',
+                      width: 38,
+                      height: 38,
+                      borderRadius: 10,
+                      background: 'linear-gradient(135deg, #E11D48, #F59E0B)',
                       display: 'grid',
-                      placeItems: 'center'
+                      placeItems: 'center',
+                      color: '#090D12',
+                      flexShrink: 0
                     }}
                   >
-                    <Send size={13} />
-                  </button>
+                    <Swords size={20} />
+                  </div>
+                  <div>
+                    <div className="font-display" style={{ fontSize: 15, fontWeight: 700, color: '#FDE68A' }}>
+                      SHINOBI CLASH: RPS ARENA
+                    </div>
+                    <div className="font-mono" style={{ fontSize: 10, color: '#FDA4AF' }}>
+                      PLAY WITH ALL 59 COLLECTIBLE CARDS • SOLO & 1v1 ONLINE
+                    </div>
+                  </div>
                 </div>
-              </div>
+                <span className="font-mono" style={{ fontSize: 11, color: '#F6CE6E', fontWeight: 700 }}>
+                  PLAY →
+                </span>
+              </button>
             </div>
           </div>
         )}
@@ -1592,6 +1575,119 @@ export function UnoLobby({
           </div>
         )}
       </main>
+
+      {/* Clean Floating Bottom-Right World Chat Dock (Never Crowds Dashboard!) */}
+      {tab !== 'world' && (
+        <div style={{ position: 'fixed', bottom: 16, right: 18, zIndex: 45, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+          {worldDrawerOpen && (
+            <div
+              className="brass-frame"
+              style={{
+                width: 340,
+                maxWidth: 'calc(100vw - 32px)',
+                borderRadius: 16,
+                padding: 14,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 9
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <Globe size={14} color="#34D399" />
+                  <span className="font-mono" style={{ fontSize: 10.5, color: '#6EE7B7', fontWeight: 700, letterSpacing: '0.12em' }}>
+                    WORLD CHAT • {onlineCount} ONLINE
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWorldDrawerOpen(false)}
+                  style={{ background: 'transparent', border: 'none', color: '#9CA3AF', cursor: 'pointer' }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div style={{ height: 170, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6, paddingRight: 4 }}>
+                {worldMessages.length === 0 ? (
+                  <div className="font-mono" style={{ fontSize: 11, color: '#9CA3AF', paddingTop: 14 }}>
+                    Global World Chat is live — drop a room code or say salam!
+                  </div>
+                ) : (
+                  worldMessages.slice(-20).map((m) => (
+                    <div
+                      key={m.id}
+                      style={{
+                        padding: '6px 9px',
+                        borderRadius: 8,
+                        background: 'rgba(6, 9, 13, 0.8)',
+                        borderLeft: `3px solid ${SUIT_PALETTES[m.senderColor]?.hex ?? '#F6CE6E'}`
+                      }}
+                    >
+                      <div className="font-mono" style={{ fontSize: 9.5, color: SUIT_PALETTES[m.senderColor]?.hex ?? '#F6CE6E', fontWeight: 700 }}>
+                        {m.senderName} • LVL {m.senderLevel}
+                      </div>
+                      <div style={{ fontSize: 12, color: '#E5E7EB', marginTop: 1 }}>{m.text}</div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  value={worldDraft}
+                  maxLength={140}
+                  onChange={(e) => setWorldDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') submitWorldMsg();
+                  }}
+                  placeholder="Message World Chat..."
+                  style={{
+                    flex: 1,
+                    background: 'rgba(6, 9, 13, 0.9)',
+                    border: '1px solid rgba(229,185,92,0.3)',
+                    borderRadius: 999,
+                    padding: '7px 12px',
+                    color: '#FAF8F2',
+                    fontSize: 12,
+                    outline: 'none'
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={submitWorldMsg}
+                  className="btn-gold"
+                  style={{ width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
+                >
+                  <Send size={14} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setWorldDrawerOpen((v) => !v)}
+            className="brass-frame font-mono"
+            style={{
+              height: 42,
+              padding: '0 16px',
+              borderRadius: 999,
+              borderColor: worldDrawerOpen ? '#34D399' : 'rgba(229, 185, 92, 0.45)',
+              color: '#FDE68A',
+              fontSize: 11,
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8
+            }}
+          >
+            <Globe size={15} color="#34D399" />
+            WORLD CHAT ({onlineCount} ONLINE)
+          </button>
+        </div>
+      )}
 
       {profileOpen && (
         <ProfileModal

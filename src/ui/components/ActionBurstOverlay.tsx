@@ -95,13 +95,14 @@ export function ActionBurstOverlay({
       event.kind === 'skipped' ||
       event.kind === 'reversed' ||
       event.kind === 'uno_called' ||
+      event.kind === 'player_finished' ||
       (event.kind === 'card_played' && (event.count ?? 0) >= 3);
 
     if (isCinema) {
       setVisibleSeq(event.seq);
     }
 
-    const dur = event.kind === 'duel_clash' ? 2350 : isCinema ? 1450 : 620;
+    const dur = event.kind === 'duel_clash' ? 2350 : event.kind === 'player_finished' ? 2000 : isCinema ? 1450 : 620;
     const timer = window.setTimeout(() => {
       setVisibleSeq((curr) => (curr === event.seq ? null : curr));
       setFlightSeq((curr) => (curr === event.seq ? null : curr));
@@ -244,6 +245,8 @@ export function ActionBurstOverlay({
                   ? 'CAUGHT! +2'
                   : event.kind === 'uno_called'
                   ? 'UNO!!'
+                  : event.kind === 'player_finished'
+                  ? `🏆 #${event.count ?? 1} PLACE LOCKED!`
                   : event.kind === 'duel_clash'
                   ? 'SWORD DUEL!'
                   : event.kind === 'swap_hands'

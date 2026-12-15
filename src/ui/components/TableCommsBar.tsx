@@ -315,7 +315,7 @@ export function TableCommsBar({
           CHAT ({messages.length + worldMessages.length})
         </button>
 
-        {isMultiplayer && (
+        {isMultiplayer ? (
           <>
             {!voiceJoined ? (
               <button
@@ -393,6 +393,32 @@ export function TableCommsBar({
               </>
             )}
           </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              setChannelTab('world');
+            }}
+            className="velvet-glass font-mono"
+            title="Live P2P Voice Chat works with friends in Online Squad Rooms"
+            style={{
+              height: 40,
+              padding: '0 13px',
+              borderRadius: 999,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              borderColor: 'rgba(52, 211, 153, 0.35)',
+              color: '#6EE7B7',
+              fontSize: 10.5,
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            <Mic size={14} />
+            VOICE (SQUAD)
+          </button>
         )}
       </div>
     </div>

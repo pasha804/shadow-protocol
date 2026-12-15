@@ -44,6 +44,7 @@ interface UnoTableProps {
   voiceStatusMsg: string | null;
   onAction: (action: UnoAction) => void;
   onToggleMute: () => void;
+  onToggleHints?: () => void;
   onLeaveMatch: () => void;
   onJoinVoice: () => void;
   onLeaveVoice: () => void;
@@ -70,6 +71,7 @@ export function UnoTable({
   voiceStatusMsg,
   onAction,
   onToggleMute,
+  onToggleHints,
   onLeaveMatch,
   onJoinVoice,
   onLeaveVoice,
@@ -201,13 +203,20 @@ export function UnoTable({
 
   if (!localPlayer) return null;
 
+  const finishOrder = matchState.finishOrder ?? [];
+  const localRankIdx = finishOrder.indexOf(localId);
+  const localFinished = localRankIdx >= 0;
+  const activeOpponents = opponents.filter((id) => !finishOrder.includes(id));
+
   const showHints = shouldShowPlayableHints(localPlayer.level, hintsDisabled);
   const playableIds = new Set(
-    isMyTurn ? localPlayer.hand.filter((c) => canPlayCard(matchState, c)).map((c) => c.id) : []
+    isMyTurn && !localFinished
+      ? localPlayer.hand.filter((c) => canPlayCard(matchState, c)).map((c) => c.id)
+      : []
   );
 
   const handleCardClick = (card: UnoCardModel) => {
-    if (!isMyTurn) return;
+    if (!isMyTurn || localFinished) return;
     unoSound.unlock();
 
     if (!playableIds.has(card.id)) {
@@ -230,7 +239,7 @@ export function UnoTable({
       isTargetCard(card.value) ||
       (matchState.rules.sevenZeroSwap && card.value === '7');
 
-    if (needsColor || (needsTarget && opponents.length > 1)) {
+    if (needsColor || (needsTarget && activeOpponents.length > 1)) {
       setPendingCard(card);
       setPendingColor(needsColor ? null : (card.color as ActiveSuitColor));
       return;
@@ -240,7 +249,7 @@ export function UnoTable({
       type: 'play_card',
       playerId: localId,
       cardId: card.id,
-      targetPlayerId: needsTarget ? opponents[0] : undefined
+      targetPlayerId: needsTarget ? activeOpponents[0] : undefined
     });
   };
 
@@ -260,10 +269,12 @@ export function UnoTable({
   const renderOpponentSeat = (seatId: string, slot: 'left' | 'top' | 'right') => {
     const p: UnoPlayerState | undefined = matchState.players[seatId];
     if (!p) return null;
-    const isActive = activeSeatId === p.id && matchState.phase === 'active';
+    const rankIdx = finishOrder.indexOf(p.id);
+    const isFinished = rankIdx >= 0;
+    const isActive = !isFinished && activeSeatId === p.id && matchState.phase === 'active';
     const isSpeaking = speakingIds.includes(p.id);
     const palette = SUIT_PALETTES[p.avatarColor] ?? SUIT_PALETTES.teal;
-    const fanBackCount = Math.min(7, p.cardCount);
+    const fanBackCount = isFinished ? 0 : Math.min(7, p.cardCount);
     const ringRadius = 18;
     const ringCirc = 2 * Math.PI * ringRadius;
     const ringDashOffset = ringCirc * (1 - (isActive ? turnPct : 0));
@@ -374,32 +385,42 @@ export function UnoTable({
                 {isSpeaking && <Mic size={12} color="#10B981" />}
                 {p.silencedRounds > 0 && <VolumeX size={12} color="#E11D48" />}
               </div>
-              <div className="font-mono" style={{ fontSize: 9.5, color: '#9CA3AF' }}>
-                LVL {p.level} {p.isBot ? '• AI' : '• LIVE'}
-                {p.calledUno && p.cardCount === 1 && (
+              <div className="font-mono" style={{ fontSize: 9.5, color: isFinished ? '#F6CE6E' : isActive && p.isBot ? '#6EE7B7' : '#9CA3AF' }}>
+                {isFinished
+                  ? `🏆 FINISHED #${rankIdx + 1}`
+                  : isActive && p.isBot
+                  ? 'THINKING...'
+                  : `LVL ${p.level} ${p.isBot ? '• AI' : '• LIVE'}`}
+                {!isFinished && p.calledUno && p.cardCount === 1 && (
                   <span style={{ color: '#F6CE6E', fontWeight: 700 }}> • UNO!</span>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Crisp Poker Chip Card Counter */}
+          {/* Crisp Poker Chip Card Counter or Podium Medal */}
           <div
             className="font-display"
             style={{
               width: 30,
               height: 30,
               borderRadius: '50%',
-              background: p.cardCount <= 2 ? 'rgba(190, 18, 60, 0.35)' : 'rgba(6, 9, 13, 0.85)',
-              border: `1.5px solid ${p.cardCount <= 2 ? '#FB7185' : 'rgba(229,185,92,0.45)'}`,
+              background: isFinished
+                ? 'rgba(229, 185, 92, 0.28)'
+                : p.cardCount <= 2
+                ? 'rgba(190, 18, 60, 0.35)'
+                : 'rgba(6, 9, 13, 0.85)',
+              border: `1.5px solid ${
+                isFinished ? '#F6CE6E' : p.cardCount <= 2 ? '#FB7185' : 'rgba(229,185,92,0.45)'
+              }`,
               display: 'grid',
               placeItems: 'center',
-              fontSize: 14,
+              fontSize: isFinished ? 12 : 14,
               fontWeight: 700,
-              color: p.cardCount <= 2 ? '#FDA4AF' : '#FDE68A'
+              color: isFinished ? '#FDE68A' : p.cardCount <= 2 ? '#FDA4AF' : '#FDE68A'
             }}
           >
-            {p.cardCount}
+            {isFinished ? `#${rankIdx + 1}` : p.cardCount}
           </div>
         </motion.div>
 
@@ -513,19 +534,39 @@ export function UnoTable({
               • {matchState.roomCode}
             </span>
           )}
-          <span
-            className="font-mono"
-            style={{
-              fontSize: 9.5,
-              padding: '2px 7px',
-              borderRadius: 999,
-              background: showHints ? 'rgba(16,185,129,0.16)' : 'rgba(229,185,92,0.16)',
-              color: showHints ? '#6EE7B7' : '#F6CE6E',
-              border: `1px solid ${showHints ? 'rgba(16,185,129,0.35)' : 'rgba(229,185,92,0.35)'}`
-            }}
-          >
-            {showHints ? 'GUIDED LVL 1-2' : 'PRO • NO HINTS'}
-          </span>
+          {localPlayer.level <= 2 && onToggleHints ? (
+            <button
+              type="button"
+              onClick={onToggleHints}
+              className="font-mono"
+              title="Hints only exist for Levels 1–2; click to toggle OFF anytime"
+              style={{
+                fontSize: 9.5,
+                padding: '2px 8px',
+                borderRadius: 999,
+                cursor: 'pointer',
+                background: showHints ? 'rgba(16,185,129,0.16)' : 'rgba(229,185,92,0.16)',
+                color: showHints ? '#6EE7B7' : '#F6CE6E',
+                border: `1px solid ${showHints ? 'rgba(16,185,129,0.4)' : 'rgba(229,185,92,0.4)'}`
+              }}
+            >
+              {showHints ? 'HINTS: ON (LVL 1-2)' : 'HINTS: OFF'}
+            </button>
+          ) : (
+            <span
+              className="font-mono"
+              style={{
+                fontSize: 9.5,
+                padding: '2px 7px',
+                borderRadius: 999,
+                background: 'rgba(229,185,92,0.16)',
+                color: '#F6CE6E',
+                border: '1px solid rgba(229,185,92,0.35)'
+              }}
+            >
+              PRO • NO HINTS
+            </span>
+          )}
         </div>
 
         {/* Turn Status Pill */}
@@ -737,7 +778,7 @@ export function UnoTable({
                 >
                   {matchState.pendingDrawCount > 0
                     ? `ABSORB +${matchState.pendingDrawCount}`
-                    : playableIds.size === 0
+                    : showHints && playableIds.size === 0
                     ? 'DRAW CARD'
                     : 'DRAW'}
                 </motion.div>
@@ -943,6 +984,46 @@ export function UnoTable({
           </div>
         )}
 
+        {localFinished && matchState.phase === 'active' ? (
+          <div
+            className="brass-frame"
+            style={{
+              padding: '14px 22px',
+              borderRadius: 16,
+              borderColor: '#E5B95C',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 16,
+              marginBottom: 8
+            }}
+          >
+            <div>
+              <div className="font-crest" style={{ fontSize: 16, fontWeight: 800, color: '#F6CE6E' }}>
+                🏆 YOU FINISHED #{localRankIdx + 1}!
+              </div>
+              <div className="font-mono" style={{ fontSize: 10.5, color: '#CBD5E1', marginTop: 2 }}>
+                Remaining players are battling for the next podium spots...
+              </div>
+            </div>
+            {(matchState.mode === 'solo' || localPlayer.isHost) && (
+              <button
+                type="button"
+                onClick={() => onAction({ type: 'finish_now' })}
+                className="btn-gold font-display"
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: 10,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                SKIP TO PODIUM
+              </button>
+            )}
+          </div>
+        ) : (
         <div
           style={{
             display: 'flex',
@@ -982,6 +1063,7 @@ export function UnoTable({
             );
           })}
         </div>
+        )}
 
         <div className="font-mono" style={{ fontSize: 10, color: '#9CA3AF', display: 'flex', alignItems: 'center', gap: 8 }}>
           <AgentAvatar
@@ -1031,7 +1113,7 @@ export function UnoTable({
                   CHOOSE TARGET AGENT
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {opponents.map((id) => {
+                  {activeOpponents.map((id) => {
                     const target = matchState.players[id];
                     if (!target) return null;
                     return (
@@ -1085,7 +1167,7 @@ export function UnoTable({
                         key={col}
                         type="button"
                         onClick={() => {
-                          if (needsTarget && opponents.length > 1) {
+                          if (needsTarget && activeOpponents.length > 1) {
                             setPendingColor(col);
                           } else {
                             onAction({
@@ -1093,7 +1175,7 @@ export function UnoTable({
                               playerId: localId,
                               cardId: pendingCard.id,
                               chosenColor: col,
-                              targetPlayerId: needsTarget ? opponents[0] : undefined
+                              targetPlayerId: needsTarget ? activeOpponents[0] : undefined
                             });
                             setPendingCard(null);
                             setPendingColor(null);

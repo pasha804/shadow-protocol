@@ -233,6 +233,7 @@ export function createUnoMatch(
       timestamp: Date.now()
     },
     eventSeq: 1,
+    finishOrder: [],
     winnerId: null,
     winReason: null,
     startedAt: Date.now()
@@ -255,24 +256,54 @@ export function canPlayCard(state: UnoMatchState, card: UnoCard): boolean {
   return Boolean(top && card.value === top.value);
 }
 
+function stepActiveSeatIndex(
+  seatOrder: string[],
+  finishOrder: string[],
+  fromIdx: number,
+  direction: 1 | -1,
+  steps = 1
+): number {
+  const n = seatOrder.length;
+  if (n === 0) return 0;
+  let curr = fromIdx;
+  let remainingSteps = steps;
+  let safety = 0;
+  while (remainingSteps > 0 && safety < n * 4) {
+    curr = stepSeatIndex(curr, direction, 1, n);
+    safety += 1;
+    if (!finishOrder.includes(seatOrder[curr])) {
+      remainingSteps -= 1;
+    }
+  }
+  return curr;
+}
+
 function findOtherPlayer(state: UnoMatchState, actorId: string, preferred?: string): string | undefined {
-  if (preferred && preferred !== actorId && state.players[preferred]) return preferred;
+  const finished = state.finishOrder ?? [];
+  if (preferred && preferred !== actorId && !finished.includes(preferred) && state.players[preferred]) {
+    return preferred;
+  }
   const idx = state.seatOrder.indexOf(actorId);
-  const nextIdx = stepSeatIndex(idx >= 0 ? idx : 0, state.direction, 1, state.seatOrder.length);
-  return state.seatOrder.find((id) => id === state.seatOrder[nextIdx]) ?? state.seatOrder.find((id) => id !== actorId);
+  const nextIdx = stepActiveSeatIndex(state.seatOrder, finished, idx >= 0 ? idx : 0, state.direction, 1);
+  const nextId = state.seatOrder[nextIdx];
+  if (nextId && nextId !== actorId && !finished.includes(nextId)) return nextId;
+  return state.seatOrder.find((id) => id !== actorId && !finished.includes(id));
 }
 
 function rotateAllHands(
   players: Record<string, UnoPlayerState>,
   seatOrder: string[],
+  finishOrder: string[],
   direction: 1 | -1
 ): Record<string, UnoPlayerState> {
+  const activeSeats = seatOrder.filter((id) => !finishOrder.includes(id));
   const next = { ...players };
-  const n = seatOrder.length;
+  const n = activeSeats.length;
+  if (n < 2) return next;
   for (let i = 0; i < n; i++) {
     const fromIdx = stepSeatIndex(i, direction === 1 ? -1 : 1, 1, n);
-    const receiverId = seatOrder[i];
-    const sourceId = seatOrder[fromIdx];
+    const receiverId = activeSeats[i];
+    const sourceId = activeSeats[fromIdx];
     next[receiverId] = syncPlayer(next[receiverId], [...players[sourceId].hand]);
   }
   return next;
@@ -284,7 +315,29 @@ export function applyUnoAction(
   rng: () => number = Math.random
 ): UnoMatchState {
   if (state.phase !== 'active') return state;
+  const finishOrder = state.finishOrder ?? [];
   const activeId = state.seatOrder[state.currentTurnIndex];
+
+  if (action.type === 'finish_now') {
+    const remaining = state.seatOrder
+      .filter((id) => !finishOrder.includes(id))
+      .sort((a, b) => state.players[a].cardCount - state.players[b].cardCount);
+    const finalOrder = [...finishOrder, ...remaining];
+    const championId = finalOrder[0] ?? state.seatOrder[0];
+    const ev = nextEvent(state, {
+      kind: 'round_won',
+      actorId: championId,
+      message: `${state.players[championId]?.codename ?? 'AGENT'} claimed 1st Place!`
+    });
+    return {
+      ...state,
+      phase: 'ended',
+      finishOrder: finalOrder,
+      winnerId: championId,
+      winReason: `${state.players[championId]?.codename ?? 'AGENT'} finished #1 — full podium locked!`,
+      ...ev
+    };
+  }
 
   if (action.type === 'call_uno') {
     const p = state.players[action.playerId];
@@ -346,7 +399,7 @@ export function applyUnoAction(
 
   if (action.type === 'pass_turn') {
     if (action.playerId !== activeId || !state.lastDrawnPlayableCardId) return state;
-    const nextIdx = stepSeatIndex(state.currentTurnIndex, state.direction, 1, state.seatOrder.length);
+    const nextIdx = stepActiveSeatIndex(state.seatOrder, finishOrder, state.currentTurnIndex, state.direction, 1);
     return {
       ...state,
       lastDrawnPlayableCardId: null,
@@ -367,7 +420,7 @@ export function applyUnoAction(
         ...state.players,
         [actor.id]: syncPlayer(actor, [...actor.hand, ...drawn])
       };
-      const nextIdx = stepSeatIndex(state.currentTurnIndex, state.direction, 1, state.seatOrder.length);
+      const nextIdx = stepActiveSeatIndex(state.seatOrder, finishOrder, state.currentTurnIndex, state.direction, 1);
       const ev = nextEvent(state, {
         kind: 'penalty_barrage',
         actorId: actor.id,
@@ -412,7 +465,7 @@ export function applyUnoAction(
     const canImmediatelyPlay = Boolean(lastCard && canPlayCard(state, lastCard));
     const nextIdx = canImmediatelyPlay
       ? state.currentTurnIndex
-      : stepSeatIndex(state.currentTurnIndex, state.direction, 1, state.seatOrder.length);
+      : stepActiveSeatIndex(state.seatOrder, finishOrder, state.currentTurnIndex, state.direction, 1);
 
     const ev = nextEvent(state, {
       kind: 'cards_drawn',
@@ -467,26 +520,74 @@ export function applyUnoAction(
     };
   }
 
-  // Victory immediately on 0 cards!
+  // Player emptied their hand -> record podium rank! Only end match when <= 1 active player remains!
   if (remainingHand.length === 0) {
+    const nextFinishOrder = finishOrder.includes(actor.id) ? finishOrder : [...finishOrder, actor.id];
+    const remainingActive = state.seatOrder.filter((id) => !nextFinishOrder.includes(id));
+
+    if (remainingActive.length <= 1) {
+      const finalOrder = [...nextFinishOrder, ...remainingActive];
+      const championId = finalOrder[0];
+      const champName = nextPlayers[championId]?.codename ?? actor.codename;
+      const ev = nextEvent(state, {
+        kind: 'round_won',
+        actorId: championId,
+        card,
+        chosenColor: nextColor,
+        message: `${champName} won 1st Place! Final podium complete.`
+      });
+      return {
+        ...state,
+        phase: 'ended',
+        discardPile: nextDiscard,
+        activeColor: nextColor,
+        players: nextPlayers,
+        finishOrder: finalOrder,
+        lastDrawnPlayableCardId: null,
+        pendingDrawCount: 0,
+        pendingDrawMinTier: 0,
+        unoVulnerablePlayerId: null,
+        winnerId: championId,
+        winReason: `${champName} claimed 1st Place — all podium ranks decided!`,
+        ...ev
+      };
+    }
+
+    // Match continues with remaining players!
+    const nextDir =
+      card.value === 'reverse' || card.value === 'wild_reverse'
+        ? ((state.direction * -1) as 1 | -1)
+        : state.direction;
+    const drawTierOnOut = getDrawTier(card.value);
+    const nextPendingCount =
+      drawTierOnOut > 0 && state.rules.stackingEnabled ? state.pendingDrawCount + drawTierOnOut : 0;
+    const nextPendingTier =
+      drawTierOnOut > 0 && state.rules.stackingEnabled ? Math.max(state.pendingDrawMinTier, drawTierOnOut) : 0;
+    const rankNum = nextFinishOrder.length;
+    const nextIdx = stepActiveSeatIndex(state.seatOrder, nextFinishOrder, state.currentTurnIndex, nextDir, 1);
     const ev = nextEvent(state, {
-      kind: 'round_won',
+      kind: 'player_finished',
       actorId: actor.id,
+      count: rankNum,
       card,
       chosenColor: nextColor,
-      message: `${actor.codename} cleared all cards and won!`
+      message: `🏆 #${rankNum} ${actor.codename} FINISHED! ${remainingActive.length} players battle on!`
     });
+
     return {
       ...state,
-      phase: 'ended',
+      direction: nextDir,
       discardPile: nextDiscard,
       activeColor: nextColor,
       players: nextPlayers,
+      finishOrder: nextFinishOrder,
+      winnerId: nextFinishOrder[0],
       lastDrawnPlayableCardId: null,
-      pendingDrawCount: 0,
-      pendingDrawMinTier: 0,
-      winnerId: actor.id,
-      winReason: `${actor.codename} emptied their hand on ${card.value.toUpperCase()}!`,
+      pendingDrawCount: nextPendingCount,
+      pendingDrawMinTier: nextPendingTier,
+      unoVulnerablePlayerId: state.unoVulnerablePlayerId === actor.id ? null : state.unoVulnerablePlayerId,
+      currentTurnIndex: nextIdx,
+      turnTimerRemaining: state.rules.turnTimeSec,
       ...ev
     };
   }
@@ -500,6 +601,7 @@ export function applyUnoAction(
   let discardPile = nextDiscard;
   let pendingDrawCount = state.pendingDrawCount;
   let pendingDrawMinTier = state.pendingDrawMinTier;
+  const activeCount = state.seatOrder.filter((id) => !finishOrder.includes(id)).length;
   let evPayload: Omit<TableEvent, 'seq' | 'timestamp'> = {
     kind: 'card_played',
     actorId: actor.id,
@@ -512,7 +614,7 @@ export function applyUnoAction(
 
   if (card.value === 'reverse' || card.value === 'wild_reverse') {
     nextDirection = (state.direction * -1) as 1 | -1;
-    if (state.seatOrder.length === 2) steps = 2;
+    if (activeCount === 2) steps = 2;
     evPayload = {
       kind: 'reversed',
       actorId: actor.id,
@@ -521,7 +623,7 @@ export function applyUnoAction(
       message: `${actor.codename} reversed the arena direction!`
     };
   } else if (card.value === 'skip') {
-    const victimIdx = stepSeatIndex(state.currentTurnIndex, nextDirection, 1, state.seatOrder.length);
+    const victimIdx = stepActiveSeatIndex(state.seatOrder, finishOrder, state.currentTurnIndex, nextDirection, 1);
     const victimId = state.seatOrder[victimIdx];
     steps = 2;
     evPayload = {
@@ -537,17 +639,18 @@ export function applyUnoAction(
       pendingDrawCount += drawTier;
       pendingDrawMinTier = Math.max(pendingDrawMinTier, drawTier);
       nextPlayers[actor.id].stats.penaltiesDealt += drawTier;
+      const targetIdx = stepActiveSeatIndex(state.seatOrder, finishOrder, state.currentTurnIndex, nextDirection, 1);
       evPayload = {
         kind: 'card_played',
         actorId: actor.id,
-        targetId: state.seatOrder[stepSeatIndex(state.currentTurnIndex, nextDirection, 1, state.seatOrder.length)],
+        targetId: state.seatOrder[targetIdx],
         count: pendingDrawCount,
         card,
         chosenColor: nextColor,
         message: `${actor.codename} dropped +${drawTier} (Stack: +${pendingDrawCount})!`
       };
     } else {
-      const victimIdx = stepSeatIndex(state.currentTurnIndex, nextDirection, 1, state.seatOrder.length);
+      const victimIdx = stepActiveSeatIndex(state.seatOrder, finishOrder, state.currentTurnIndex, nextDirection, 1);
       const victimId = state.seatOrder[victimIdx];
       const drawnRes = drawFromPiles(drawPile, discardPile, drawTier, rng);
       drawPile = drawnRes.drawPile;
@@ -584,7 +687,7 @@ export function applyUnoAction(
       };
     }
   } else if (state.rules.sevenZeroSwap && card.value === '0') {
-    nextPlayers = rotateAllHands(nextPlayers, state.seatOrder, nextDirection);
+    nextPlayers = rotateAllHands(nextPlayers, state.seatOrder, finishOrder, nextDirection);
     evPayload = {
       kind: 'swap_hands',
       actorId: actor.id,
@@ -639,7 +742,7 @@ export function applyUnoAction(
     }
   }
 
-  const nextIdx = stepSeatIndex(state.currentTurnIndex, nextDirection, steps, state.seatOrder.length);
+  const nextIdx = stepActiveSeatIndex(state.seatOrder, finishOrder, state.currentTurnIndex, nextDirection, steps);
   const ev = nextEvent(state, evPayload);
 
   return {

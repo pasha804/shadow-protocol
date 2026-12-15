@@ -32,6 +32,7 @@ import {
   type UnoAction,
   type UnoMatchState
 } from './types/uno';
+import { RpsArena } from './ui/components/RpsArena';
 import type { TableChatMessage } from './ui/components/TableCommsBar';
 import { UnoLobby } from './ui/components/UnoLobby';
 import { UnoTable } from './ui/components/UnoTable';
@@ -45,6 +46,7 @@ const BOT_POOL = [
 ];
 
 export function App() {
+  const [activeGame, setActiveGame] = useState<'uno' | 'rps'>('uno');
   const [profile, setProfile] = useState<PlayerProfile>(() => getDefaultProfile());
   const [matchState, setMatchState] = useState<UnoMatchState | null>(null);
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
@@ -388,6 +390,15 @@ export function App() {
     const activePlayer = curr.players[activeId];
     if (!activePlayer || !activePlayer.isBot) return;
 
+    const localFinished = (curr.finishOrder ?? []).includes(profile.id);
+    const heavyEvent =
+      curr.lastEvent &&
+      (curr.lastEvent.kind === 'penalty_barrage' ||
+        curr.lastEvent.kind === 'duel_clash' ||
+        curr.lastEvent.kind === 'swap_hands' ||
+        curr.lastEvent.kind === 'player_finished');
+    const botDelayMs = localFinished ? 1150 : heavyEvent ? 2750 : 2200;
+
     const botTimeout = window.setTimeout(() => {
       const latest = authStateRef.current;
       if (!latest || latest.phase !== 'active') return;
@@ -403,10 +414,10 @@ export function App() {
         }
         handleAuthoritativeAction(action);
       }
-    }, 950);
+    }, botDelayMs);
 
     return () => window.clearTimeout(botTimeout);
-  }, [matchState?.currentTurnIndex, matchState?.eventSeq, matchState?.phase, isHost, handleAuthoritativeAction]);
+  }, [matchState?.currentTurnIndex, matchState?.eventSeq, matchState?.phase, isHost, handleAuthoritativeAction, profile.id]);
 
   // Sync forced Silence card state with WebRTC Mic
   useEffect(() => {
@@ -541,6 +552,26 @@ export function App() {
     unoSound.setMuted(next);
   };
 
+  const handleRpsMatchComplete = (won: boolean, xpGained: number) => {
+    updateProfile({
+      xp: profile.xp + xpGained,
+      matchesPlayed: profile.matchesPlayed + 1,
+      wins: profile.wins + (won ? 1 : 0)
+    });
+  };
+
+  if (activeGame === 'rps') {
+    return (
+      <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+        <RpsArena
+          profile={profile}
+          onSwitchToUno={() => setActiveGame('uno')}
+          onRpsMatchComplete={handleRpsMatchComplete}
+        />
+      </div>
+    );
+  }
+
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       {!matchState ? (
@@ -576,6 +607,7 @@ export function App() {
           errorMessage={errorMessage}
           muted={muted}
           onToggleMute={toggleAudioMute}
+          onOpenRpsGame={() => setActiveGame('rps')}
         />
       ) : (
         <>
@@ -594,6 +626,7 @@ export function App() {
             voiceStatusMsg={voiceStatusMsg}
             onAction={dispatchAction}
             onToggleMute={toggleAudioMute}
+            onToggleHints={() => updateProfile({ hintsDisabled: !profile.hintsDisabled })}
             onLeaveMatch={leaveMatch}
             onJoinVoice={() => void handleJoinVoice()}
             onLeaveVoice={handleLeaveVoice}

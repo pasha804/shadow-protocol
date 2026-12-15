@@ -181,7 +181,16 @@ export function ProfileModal({ profile, onSave, onClose }: ProfileModalProps) {
 
   return (
     <div
-      onClick={onClose}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (e.key === 'Backspace' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+          e.preventDefault();
+        }
+        e.stopPropagation();
+      }}
       style={{
         position: 'fixed',
         inset: 0,
@@ -196,6 +205,7 @@ export function ProfileModal({ profile, onSave, onClose }: ProfileModalProps) {
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+        onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
         className="brass-frame"
         style={{
@@ -373,25 +383,56 @@ export function ProfileModal({ profile, onSave, onClose }: ProfileModalProps) {
           >
             AGENT CODENAME (2–14 CHARACTERS)
           </label>
-          <input
-            id="profile-codename-input"
-            value={nameDraft}
-            maxLength={14}
-            onChange={(e) => setNameDraft(e.target.value.toUpperCase())}
-            placeholder="ENTER CODENAME"
-            className="font-display"
-            style={{
-              padding: '11px 14px',
-              borderRadius: 12,
-              background: 'rgba(6, 9, 13, 0.85)',
-              border: '1px solid rgba(229, 185, 92, 0.35)',
-              color: '#FAF8F2',
-              fontSize: 16,
-              fontWeight: 700,
-              letterSpacing: '0.08em',
-              outline: 'none'
-            }}
-          />
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <input
+              id="profile-codename-input"
+              type="text"
+              autoComplete="off"
+              value={nameDraft}
+              maxLength={14}
+              onChange={(e) => setNameDraft(e.target.value.toUpperCase())}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter') handleSave();
+              }}
+              placeholder="ENTER CODENAME"
+              className="font-display"
+              style={{
+                width: '100%',
+                padding: '11px 38px 11px 14px',
+                borderRadius: 12,
+                background: 'rgba(6, 9, 13, 0.85)',
+                border: '1px solid rgba(229, 185, 92, 0.35)',
+                color: '#FAF8F2',
+                fontSize: 16,
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                outline: 'none'
+              }}
+            />
+            {nameDraft.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setNameDraft('')}
+                title="Clear Codename"
+                style={{
+                  position: 'absolute',
+                  right: 10,
+                  width: 22,
+                  height: 22,
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: 'rgba(255,255,255,0.1)',
+                  color: '#CBD5E1',
+                  display: 'grid',
+                  placeItems: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Seat Color & Card Back */}

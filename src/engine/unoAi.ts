@@ -20,10 +20,11 @@ export function pickBestColorForHand(hand: UnoCard[]): ActiveSuitColor {
 }
 
 function pickLowCardOpponent(state: UnoMatchState, botId: string): string | undefined {
+  const finished = state.finishOrder ?? [];
   let targetId: string | undefined;
   let fewest = Infinity;
   for (const id of state.seatOrder) {
-    if (id === botId) continue;
+    if (id === botId || finished.includes(id)) continue;
     const p = state.players[id];
     if (p && p.cardCount < fewest) {
       fewest = p.cardCount;

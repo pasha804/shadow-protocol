@@ -185,7 +185,7 @@ describe('UNO Rules Engine (Classic & Royale Chaos)', () => {
     expect(viewForP2.players.p1.hand.every((c) => c.value === '0' && c.id.startsWith('hidden_'))).toBe(true);
     expect(viewForP2.players.p1.cardCount).toBe(3);
 
-    // P1 empties hand -> match ends
+    // P1 empties hand -> match ends (2P match)
     s.currentTurnIndex = 0;
     s.players.p1.hand = [{ id: 'final', color: 'yellow', value: '5' }];
     s.discardPile = [{ id: 'top2', color: 'yellow', value: '4' }];
@@ -193,6 +193,38 @@ describe('UNO Rules Engine (Classic & Royale Chaos)', () => {
     s = applyUnoAction(s, { type: 'play_card', playerId: 'p1', cardId: 'final' });
     expect(s.phase).toBe('ended');
     expect(s.winnerId).toBe('p1');
+    expect(s.finishOrder).toEqual(['p1', 'p2']);
+    expect(s.lastEvent?.kind).toBe('round_won');
+  });
+
+  it('continues 4-player match after 1st and 2nd finish until only 1 player remains with full rankings', () => {
+    const state = createUnoMatch('m6', null, 'solo', baseLobbyPlayers(4), { ...DEFAULT_HOUSE_RULES, targetPlayers: 4 }, SEEDED);
+    state.discardPile = [{ id: 'top', color: 'red', value: '3' }];
+    state.activeColor = 'red';
+    state.currentTurnIndex = 0;
+    state.players.p1.hand = [{ id: 'f1', color: 'red', value: '4' }];
+    state.players.p2.hand = [{ id: 'f2', color: 'red', value: '5' }];
+    state.players.p3.hand = [{ id: 'f3', color: 'red', value: '6' }];
+    state.players.p4.hand = [{ id: 'f4', color: 'blue', value: '9' }, { id: 'f5', color: 'green', value: '8' }];
+
+    // P1 finishes 1st -> match MUST stay active for remaining 3 players!
+    let s = applyUnoAction(state, { type: 'play_card', playerId: 'p1', cardId: 'f1' });
+    expect(s.phase).toBe('active');
+    expect(s.finishOrder).toEqual(['p1']);
+    expect(s.lastEvent?.kind).toBe('player_finished');
+    expect(s.seatOrder[s.currentTurnIndex]).toBe('p2');
+
+    // P2 finishes 2nd -> match MUST stay active for P3 and P4!
+    s = applyUnoAction(s, { type: 'play_card', playerId: 'p2', cardId: 'f2' });
+    expect(s.phase).toBe('active');
+    expect(s.finishOrder).toEqual(['p1', 'p2']);
+    expect(s.seatOrder[s.currentTurnIndex]).toBe('p3');
+
+    // P3 finishes 3rd -> only P4 remains, so match ENDS with exact 1st-4th ranking!
+    s = applyUnoAction(s, { type: 'play_card', playerId: 'p3', cardId: 'f3' });
+    expect(s.phase).toBe('ended');
+    expect(s.winnerId).toBe('p1');
+    expect(s.finishOrder).toEqual(['p1', 'p2', 'p3', 'p4']);
     expect(s.lastEvent?.kind).toBe('round_won');
   });
 });
