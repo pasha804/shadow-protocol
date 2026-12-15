@@ -1,11 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
-  GadgetId,
-  MatchSettings,
+  CardBackStyle,
+  HouseRules,
   PlayerProfile,
   RoomDirectoryEntry,
   SuitColor
-} from '../types/game';
+} from '../types/uno';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -13,20 +13,23 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | u
 export const supabase: SupabaseClient | null =
   SUPABASE_URL && SUPABASE_KEY
     ? createClient(SUPABASE_URL, SUPABASE_KEY, {
-        realtime: {
-          params: { eventsPerSecond: 15 }
-        }
+        realtime: { params: { eventsPerSecond: 20 } }
       })
     : null;
 
-const LOCAL_ID_KEY = 'sp_agent_id_v1';
-const LOCAL_PROFILE_KEY = 'sp_agent_profile_v1';
+const LOCAL_ID_KEY = 'uno_royale_agent_id_v1';
+const LOCAL_PROFILE_KEY = 'uno_royale_profile_v1';
+const VALID_BACKS: CardBackStyle[] = ['gold', 'carbon', 'crimson', 'cobalt'];
+
+function toValidCardBack(raw: unknown): CardBackStyle {
+  return VALID_BACKS.includes(raw as CardBackStyle) ? (raw as CardBackStyle) : 'gold';
+}
 
 export function getOrCreateAgentId(): string {
   if (typeof window === 'undefined') return 'agent_local';
   const existing = localStorage.getItem(LOCAL_ID_KEY);
   if (existing) return existing;
-  const created = `ag_${crypto.randomUUID().slice(0, 12)}`;
+  const created = `uno_${crypto.randomUUID().slice(0, 12)}`;
   localStorage.setItem(LOCAL_ID_KEY, created);
   return created;
 }
@@ -36,26 +39,37 @@ export function getDefaultProfile(): PlayerProfile {
     const raw = localStorage.getItem(LOCAL_PROFILE_KEY);
     if (raw) {
       try {
-        return JSON.parse(raw) as PlayerProfile;
+        const parsed = JSON.parse(raw) as Partial<PlayerProfile>;
+        return {
+          id: parsed.id ?? getOrCreateAgentId(),
+          codename: parsed.codename ?? `ACE-${Math.floor(10 + Math.random() * 89)}`,
+          suitColor: (parsed.suitColor as SuitColor) ?? 'gold',
+          cardBack: toValidCardBack(parsed.cardBack),
+          xp: parsed.xp ?? 0,
+          matchesPlayed: parsed.matchesPlayed ?? 0,
+          wins: parsed.wins ?? 0,
+          unoCalls: parsed.unoCalls ?? 0,
+          penaltiesDealt: parsed.penaltiesDealt ?? 0
+        };
       } catch {
-        // ignore invalid local cache
+        // Ignore invalid local cache
       }
     }
   }
   return {
     id: getOrCreateAgentId(),
-    codename: `VIPER-${Math.floor(10 + Math.random() * 89)}`,
+    codename: `ACE-${Math.floor(10 + Math.random() * 89)}`,
     suitColor: 'gold',
-    gadget: 'emp_jammer',
+    cardBack: 'gold',
+    xp: 0,
     matchesPlayed: 0,
     wins: 0,
-    moleWins: 0,
-    operativeWins: 0,
-    tasksCompleted: 0
+    unoCalls: 0,
+    penaltiesDealt: 0
   };
 }
 
-export function cacheLocalProfile(profile: PlayerProfile) {
+export function cacheLocalProfile(profile: PlayerProfile): void {
   if (typeof window !== 'undefined') {
     localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
   }
@@ -72,12 +86,12 @@ export async function syncProfileToSupabase(profile: PlayerProfile): Promise<Pla
         id: profile.id,
         codename: profile.codename,
         suit_color: profile.suitColor,
-        gadget: profile.gadget,
+        gadget: profile.cardBack,
         matches_played: profile.matchesPlayed,
         wins: profile.wins,
-        mole_wins: profile.moleWins,
-        operative_wins: profile.operativeWins,
-        tasks_completed: profile.tasksCompleted,
+        mole_wins: profile.penaltiesDealt,
+        operative_wins: profile.unoCalls,
+        tasks_completed: profile.xp,
         updated_at: new Date().toISOString()
       },
       { onConflict: 'id' }
@@ -90,12 +104,12 @@ export async function syncProfileToSupabase(profile: PlayerProfile): Promise<Pla
     id: data.id,
     codename: data.codename,
     suitColor: data.suit_color as SuitColor,
-    gadget: data.gadget as GadgetId,
-    matchesPlayed: data.matches_played,
-    wins: data.wins,
-    moleWins: data.mole_wins,
-    operativeWins: data.operative_wins,
-    tasksCompleted: data.tasks_completed
+    cardBack: toValidCardBack(data.gadget),
+    xp: data.tasks_completed ?? profile.xp,
+    matchesPlayed: data.matches_played ?? 0,
+    wins: data.wins ?? 0,
+    unoCalls: data.operative_wins ?? 0,
+    penaltiesDealt: data.mole_wins ?? 0
   };
   cacheLocalProfile(synced);
   return synced;
@@ -104,19 +118,15 @@ export async function syncProfileToSupabase(profile: PlayerProfile): Promise<Pla
 export function generateRoomCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
   return code;
 }
 
 export async function createSquadRoom(
   host: PlayerProfile,
-  settings: MatchSettings
+  settings: HouseRules
 ): Promise<{ ok: boolean; room?: RoomDirectoryEntry; error?: string }> {
-  if (!supabase) {
-    return { ok: false, error: 'Supabase not configured' };
-  }
+  if (!supabase) return { ok: false, error: 'Supabase not configured' };
   const code = generateRoomCode();
   const { data, error } = await supabase
     .from('rooms')
@@ -132,9 +142,7 @@ export async function createSquadRoom(
     .select()
     .single();
 
-  if (error || !data) {
-    return { ok: false, error: error?.message ?? 'Failed to create room' };
-  }
+  if (error || !data) return { ok: false, error: error?.message ?? 'Failed to create room' };
   return { ok: true, room: data as RoomDirectoryEntry };
 }
 
@@ -143,15 +151,8 @@ export async function joinSquadRoom(
 ): Promise<{ ok: boolean; room?: RoomDirectoryEntry; error?: string }> {
   if (!supabase) return { ok: false, error: 'Supabase not configured' };
   const cleanCode = code.trim().toUpperCase();
-  const { data, error } = await supabase
-    .from('rooms')
-    .select('*')
-    .eq('code', cleanCode)
-    .single();
-
-  if (error || !data) {
-    return { ok: false, error: `Room ${cleanCode} not found` };
-  }
+  const { data, error } = await supabase.from('rooms').select('*').eq('code', cleanCode).single();
+  if (error || !data) return { ok: false, error: `Room ${cleanCode} not found` };
   return { ok: true, room: data as RoomDirectoryEntry };
 }
 
@@ -173,10 +174,7 @@ export async function updateRoomMeta(
   patch: Partial<Pick<RoomDirectoryEntry, 'status' | 'player_count' | 'host_id' | 'host_codename'>>
 ) {
   if (!supabase) return;
-  await supabase
-    .from('rooms')
-    .update({ ...patch, updated_at: new Date().toISOString() })
-    .eq('code', code);
+  await supabase.from('rooms').update({ ...patch, updated_at: new Date().toISOString() }).eq('code', code);
 }
 
 export async function recordMatchResult(payload: {
@@ -185,7 +183,7 @@ export async function recordMatchResult(payload: {
   winnerFaction: 'operatives' | 'mole';
   winReason: string;
   durationSec: number;
-  players: Array<{ id: string; codename: string; role: string; color: string; alive: boolean }>;
+  players: Array<{ id: string; codename: string; cardsLeft: number; color: string }>;
 }) {
   if (!supabase) return;
   await supabase.from('match_results').insert({
@@ -212,7 +210,7 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
   const { data } = await supabase
     .from('profiles')
     .select('id, codename, suit_color, wins, matches_played, tasks_completed')
-    .order('wins', { ascending: false })
+    .order('tasks_completed', { ascending: false })
     .limit(12);
   return (data as LeaderboardEntry[]) ?? [];
 }

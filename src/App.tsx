@@ -1,23 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Phaser from 'phaser';
-import { soundEngine } from './audio/soundEngine';
-import { createBotMemory, stepBotAgents } from './engine/botBrain';
-import { FACILITY_MAP, findRoomAt, getRoomDisplayName } from './engine/mapData';
+import { unoSound } from './audio/unoSound';
+import { computeMatchXp, getLevelProgress } from './engine/progression';
+import { chooseBotAction } from './engine/unoAi';
 import {
-  callEmergencyMeeting,
-  castVote,
-  completeTask,
-  createMatchState,
-  performKill,
-  repairSabotageNode,
-  reportBody,
-  startMatch,
-  stepMatchTimers,
-  triggerSabotage,
-  type LobbyPlayerInput
-} from './engine/stateMachine';
-import { FacilityScene, type NearbyPrompt } from './game/FacilityScene';
-import type { MovePacket, PlayerActionPacket, PresencePeer } from './network/networkAdapter';
+  applyUnoAction,
+  createUnoMatch,
+  DEFAULT_HOUSE_RULES,
+  redactStateForPlayer,
+  type LobbySeatSeed
+} from './engine/unoRules';
+import type { PresencePeer } from './network/networkAdapter';
 import { SupabaseRealtimeAdapter } from './network/supabaseAdapter';
 import {
   createSquadRoom,
@@ -30,39 +22,30 @@ import {
   updateRoomMeta,
   type LeaderboardEntry
 } from './network/supabaseClient';
+import { VoiceMeshManager, type VoiceSignalPayload } from './network/voiceMesh';
 import {
   SUIT_PALETTES,
-  type MatchSettings,
-  type MatchState,
+  type HouseRules,
   type PlayerProfile,
   type RoomDirectoryEntry,
-  type SabotageType,
-  type SuitColor,
-  type TaskStation,
-  type Vec2
-} from './types/game';
-import { CctvModal } from './ui/components/CctvModal';
-import { GameHUD } from './ui/components/GameHUD';
-import { LobbyScreen } from './ui/components/LobbyScreen';
-import { MatchResultModal } from './ui/components/MatchResultModal';
-import { MeetingModal } from './ui/components/MeetingModal';
-import { RoleRevealModal } from './ui/components/RoleRevealModal';
-import { SabotageModal } from './ui/components/SabotageModal';
-import { TaskModal } from './ui/components/TaskModal';
+  type UnoAction,
+  type UnoMatchState
+} from './types/uno';
+import type { TableChatMessage } from './ui/components/TableCommsBar';
+import { UnoLobby } from './ui/components/UnoLobby';
+import { UnoTable } from './ui/components/UnoTable';
+import { UnoVictoryModal } from './ui/components/UnoVictoryModal';
 
-const BOT_POOL: Array<{ codename: string; color: SuitColor }> = [
-  { codename: 'NOVA', color: 'teal' },
-  { codename: 'REAPER', color: 'crimson' },
-  { codename: 'GHOST', color: 'silver' },
-  { codename: 'COBALT', color: 'cobalt' },
-  { codename: 'VIPER', color: 'emerald' },
-  { codename: 'EMBER', color: 'amber' },
-  { codename: 'SHADE', color: 'violet' }
+const BOT_POOL = [
+  { codename: 'NOVA', color: 'teal' as const, level: 4 },
+  { codename: 'REAPER', color: 'crimson' as const, level: 6 },
+  { codename: 'COBALT', color: 'cobalt' as const, level: 5 },
+  { codename: 'VIPER', color: 'emerald' as const, level: 7 }
 ];
 
-export default function App() {
+export function App() {
   const [profile, setProfile] = useState<PlayerProfile>(() => getDefaultProfile());
-  const [matchState, setMatchState] = useState<MatchState | null>(null);
+  const [matchState, setMatchState] = useState<UnoMatchState | null>(null);
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
   const [squadPeers, setSquadPeers] = useState<PresencePeer[]>([]);
   const [hostId, setHostId] = useState<string | null>(null);
@@ -72,44 +55,31 @@ export default function App() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
 
-  // HUD & Modal states
-  const [currentRoomId, setCurrentRoomId] = useState('briefing_hub');
-  const [prompts, setPrompts] = useState<NearbyPrompt[]>([]);
-  const [killTargetId, setKillTargetId] = useState<string | null>(null);
-  const [activeTask, setActiveTask] = useState<TaskStation | null>(null);
-  const [cctvOpen, setCctvOpen] = useState(false);
-  const [sabotageOpen, setSabotageOpen] = useState(false);
-  const [forensicToast, setForensicToast] = useState<string | null>(null);
+  const [chatMessages, setChatMessages] = useState<TableChatMessage[]>([]);
+  const [speakingIds, setSpeakingIds] = useState<string[]>([]);
+  const [voiceJoined, setVoiceJoined] = useState(false);
+  const [micMuted, setMicMuted] = useState(false);
+  const [deafened, setDeafened] = useState(false);
+  const [voiceStatusMsg, setVoiceStatusMsg] = useState<string | null>(null);
+  const [victoryMeta, setVictoryMeta] = useState<{
+    matchId: string;
+    xpEarned: number;
+    totalXpAfter: number;
+    leveledUp: boolean;
+  } | null>(null);
 
-  const matchRef = useRef<MatchState | null>(null);
-  const botMemoryRef = useRef(createBotMemory());
+  const authStateRef = useRef<UnoMatchState | null>(null);
   const adapterRef = useRef<SupabaseRealtimeAdapter | null>(null);
-  const phaserContainerRef = useRef<HTMLDivElement>(null);
-  const phaserGameRef = useRef<Phaser.Game | null>(null);
-  const sceneRef = useRef<FacilityScene | null>(null);
-  const recordedMatchIdRef = useRef<string | null>(null);
-  const lastSettingsRef = useRef<MatchSettings>({
-    moleCount: 1,
-    killCooldownSec: 20,
-    discussionSec: 45,
-    botFill: true,
-    targetPlayers: 6
-  });
+  const voiceRef = useRef<VoiceMeshManager>(new VoiceMeshManager());
+  const rulesRef = useRef<HouseRules>(DEFAULT_HOUSE_RULES);
+  const savedMatchIdRef = useRef<string | null>(null);
 
-  const isHostAuthority = !activeRoomCode || hostId === profile.id;
-
-  const commitMatchState = useCallback((next: MatchState | null, broadcast = false) => {
-    matchRef.current = next;
-    setMatchState(next);
-    if (broadcast && next && adapterRef.current) {
-      adapterRef.current.broadcastState(next);
-    }
-  }, []);
+  const isHost = !activeRoomCode || hostId === profile.id;
 
   const refreshDirectory = useCallback(async () => {
-    const [rooms, lb] = await Promise.all([listOpenRooms(), fetchLeaderboard()]);
+    const [rooms, board] = await Promise.all([listOpenRooms(), fetchLeaderboard()]);
     setOpenRooms(rooms);
-    setLeaderboard(lb);
+    setLeaderboard(board);
   }, []);
 
   useEffect(() => {
@@ -117,140 +87,64 @@ export default function App() {
     void refreshDirectory();
   }, []);
 
-  const handleUpdateProfile = (patch: Partial<PlayerProfile>) => {
+  const updateProfile = (patch: Partial<PlayerProfile>) => {
     setProfile((prev) => {
-      const updated = { ...prev, ...patch };
-      void syncProfileToSupabase(updated);
-      return updated;
+      const next = { ...prev, ...patch };
+      void syncProfileToSupabase(next);
+      return next;
     });
   };
 
-  const applyActionOnHost = useCallback(
-    (action: PlayerActionPacket) => {
-      const current = matchRef.current;
-      if (!current) return;
-      let next = current;
+  const broadcastPerSeatStates = useCallback((fullState: UnoMatchState) => {
+    const adapter = adapterRef.current;
+    if (!adapter || fullState.mode !== 'squad') return;
+    for (const seatId of fullState.seatOrder) {
+      const seat = fullState.players[seatId];
+      if (!seat || seat.isBot || seatId === profile.id) continue;
+      adapter.sendTargetedState(seatId, redactStateForPlayer(fullState, seatId));
+    }
+  }, [profile.id]);
 
-      switch (action.type) {
-        case 'complete_task':
-          next = completeTask(current, action.playerId, action.taskId);
-          break;
-        case 'kill': {
-          const res = performKill(
-            current,
-            action.killerId,
-            action.victimId,
-            FACILITY_MAP,
-            lastSettingsRef.current.killCooldownSec
-          );
-          if (res.ok) {
-            next = res.state;
-            sceneRef.current?.triggerScreenShake(0.012, 180);
-            sceneRef.current?.burstParticles(next.players[action.victimId].pos, 0xe63946);
-            soundEngine.playTakedown();
-          }
-          break;
-        }
-        case 'sabotage': {
-          const res = triggerSabotage(current, action.moleId, action.sabotageType, FACILITY_MAP);
-          if (res.ok) {
-            next = res.state;
-            soundEngine.playAlarm();
-            sceneRef.current?.triggerScreenShake(0.008, 220);
-          }
-          break;
-        }
-        case 'repair_sabotage':
-          next = repairSabotageNode(current, action.playerId, action.nodeId);
-          soundEngine.playTaskSuccess();
-          break;
-        case 'report_body': {
-          const res = reportBody(
-            current,
-            action.reporterId,
-            action.bodyId,
-            lastSettingsRef.current.discussionSec
-          );
-          if (res.ok) {
-            next = res.state;
-            soundEngine.playAlarm();
-          }
-          break;
-        }
-        case 'emergency_meeting': {
-          const res = callEmergencyMeeting(
-            current,
-            action.callerId,
-            FACILITY_MAP,
-            lastSettingsRef.current.discussionSec
-          );
-          if (res.ok) {
-            next = res.state;
-            soundEngine.playAlarm();
-          }
-          break;
-        }
-        case 'vote':
-          next = castVote(current, action.voterId, action.targetId);
-          soundEngine.playVoteLock();
-          break;
-        case 'chat': {
-          if (current.meeting && current.players[action.senderId]?.alive) {
-            const sender = current.players[action.senderId];
-            next = {
-              ...current,
-              meeting: {
-                ...current.meeting,
-                messages: [
-                  ...current.meeting.messages,
-                  {
-                    id: `msg_${Date.now()}_${Math.random()}`,
-                    senderId: sender.id,
-                    senderName: sender.codename,
-                    senderColor: sender.color,
-                    text: action.text.slice(0, 140),
-                    timestamp: Date.now()
-                  }
-                ]
-              }
-            };
-          }
-          break;
-        }
-        case 'vent_move': {
-          const p = current.players[action.playerId];
-          if (p && p.role === 'mole') {
-            next = {
-              ...current,
-              players: {
-                ...current.players,
-                [p.id]: { ...p, inVent: action.inVent, pos: action.pos }
-              }
-            };
-          }
-          break;
-        }
-      }
-
-      if (next !== current) {
-        commitMatchState(next, current.mode === 'squad');
-      }
+  const commitState = useCallback(
+    (fullState: UnoMatchState, broadcast = false) => {
+      authStateRef.current = fullState;
+      setMatchState(fullState.mode === 'squad' ? redactStateForPlayer(fullState, profile.id) : fullState);
+      if (broadcast) broadcastPerSeatStates(fullState);
     },
-    [commitMatchState]
+    [broadcastPerSeatStates, profile.id]
   );
 
-  const connectRealtimeRoom = useCallback(
+  const handleAuthoritativeAction = useCallback(
+    (action: UnoAction) => {
+      const curr = authStateRef.current;
+      if (!curr) return;
+      const next = applyUnoAction(curr, action);
+      if (next !== curr) {
+        commitState(next, next.mode === 'squad');
+      }
+    },
+    [commitState]
+  );
+
+  const connectRoomChannel = useCallback(
     async (roomCode: string) => {
       const adapter = new SupabaseRealtimeAdapter();
       adapterRef.current = adapter;
-
+      const lvl = getLevelProgress(profile.xp);
       const localPeer: PresencePeer = {
         id: profile.id,
         codename: profile.codename,
         color: profile.suitColor,
-        gadget: profile.gadget,
+        level: lvl.level,
+        rankTitle: lvl.rankTitle,
         joinedAt: Date.now()
       };
+
+      voiceRef.current.configure(
+        profile.id,
+        (sig: VoiceSignalPayload) => adapter.sendVoiceSignal(sig),
+        (ids) => setSpeakingIds(ids)
+      );
 
       await adapter.connect(roomCode, localPeer, {
         onPeersChanged: (peers, newHostId) => {
@@ -265,81 +159,65 @@ export default function App() {
           }
         },
         onStateSync: (incoming) => {
-          const prevPhase = matchRef.current?.phase;
-          matchRef.current = incoming;
           setMatchState(incoming);
-          if (prevPhase !== 'role_reveal' && incoming.phase === 'role_reveal') {
-            const lp = incoming.players[profile.id];
-            if (lp) soundEngine.playRoleReveal(lp.role === 'mole');
-          }
-        },
-        onMoveReceived: (move: MovePacket) => {
-          const cur = matchRef.current;
-          if (!cur || !cur.players[move.playerId]) return;
-          cur.players[move.playerId] = {
-            ...cur.players[move.playerId],
-            pos: move.pos,
-            vel: move.vel,
-            aimAngle: move.aimAngle,
-            inVent: move.inVent
-          };
         },
         onActionRequest: (action) => {
-          applyActionOnHost(action);
+          handleAuthoritativeAction(action);
+        },
+        onChatMessage: (msg) => {
+          setChatMessages((prev) => [...prev.slice(-30), msg]);
+        },
+        onVoiceSignal: (sig) => {
+          void voiceRef.current.handleSignal(sig);
         }
       });
 
       setActiveRoomCode(roomCode);
     },
-    [applyActionOnHost, profile.codename, profile.gadget, profile.id, profile.suitColor]
+    [handleAuthoritativeAction, profile]
   );
 
   const handleJoinRoom = useCallback(
     async (code: string) => {
       setErrorMessage(null);
-      setBusyMessage(`Connecting to Squad Room ${code.toUpperCase()}...`);
+      setBusyMessage(`Connecting to Room ${code.toUpperCase()}...`);
       const res = await joinSquadRoom(code);
       if (!res.ok || !res.room) {
         setBusyMessage(null);
         setErrorMessage(res.error ?? 'Room not found');
         return;
       }
-      lastSettingsRef.current = res.room.settings;
+      rulesRef.current = res.room.settings ?? DEFAULT_HOUSE_RULES;
       try {
-        await connectRealtimeRoom(res.room.code);
+        await connectRoomChannel(res.room.code);
         setBusyMessage(null);
       } catch (err) {
         setBusyMessage(null);
         setErrorMessage(err instanceof Error ? err.message : 'Realtime connection failed');
       }
     },
-    [connectRealtimeRoom]
+    [connectRoomChannel]
   );
 
-  // Auto-join if ?room=CODE in URL
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const roomParam = params.get('room');
-    if (roomParam) {
-      void handleJoinRoom(roomParam);
-    }
+    const roomParam = new URLSearchParams(window.location.search).get('room');
+    if (roomParam) void handleJoinRoom(roomParam);
   }, [handleJoinRoom]);
 
-  const handleCreateRoom = async (settings: MatchSettings) => {
-    soundEngine.unlock();
-    soundEngine.playUiClick();
+  const handleCreateRoom = async (rules: HouseRules) => {
+    unoSound.unlock();
     setErrorMessage(null);
     setBusyMessage('Provisioning encrypted Squad Room...');
-    lastSettingsRef.current = settings;
-    const res = await createSquadRoom(profile, settings);
+    rulesRef.current = rules;
+    const res = await createSquadRoom(profile, rules);
     if (!res.ok || !res.room) {
       setBusyMessage(null);
       setErrorMessage(res.error ?? 'Failed to create room');
       return;
     }
     try {
-      await connectRealtimeRoom(res.room.code);
+      await connectRoomChannel(res.room.code);
       setBusyMessage(null);
     } catch (err) {
       setBusyMessage(null);
@@ -348,6 +226,8 @@ export default function App() {
   };
 
   const handleLeaveRoom = async () => {
+    voiceRef.current.leaveVoice();
+    setVoiceJoined(false);
     if (adapterRef.current) {
       await adapterRef.current.disconnect();
       adapterRef.current = null;
@@ -358,67 +238,71 @@ export default function App() {
     setBusyMessage(null);
   };
 
-  const buildSquadRoster = (humans: LobbyPlayerInput[], settings: MatchSettings): LobbyPlayerInput[] => {
-    const usedColors = new Set(humans.map((h) => h.color));
-    const roster = [...humans];
-    let botIdx = 0;
-    while (roster.length < settings.targetPlayers && botIdx < BOT_POOL.length) {
-      const candidate = BOT_POOL[botIdx++];
-      const color = !usedColors.has(candidate.color)
-        ? candidate.color
-        : (Object.keys(SUIT_PALETTES).find((c) => !usedColors.has(c as SuitColor)) as SuitColor) ?? 'silver';
+  const fillBotSeats = (humans: LobbySeatSeed[], target: number): LobbySeatSeed[] => {
+    const usedColors = new Set(humans.map((h) => h.avatarColor));
+    const list = [...humans];
+    let idx = 0;
+    while (list.length < target && idx < BOT_POOL.length) {
+      const bot = BOT_POOL[idx++];
+      const color = usedColors.has(bot.color)
+        ? (Object.keys(SUIT_PALETTES).find((c) => !usedColors.has(c as PlayerProfile['suitColor'])) as PlayerProfile['suitColor']) ?? 'silver'
+        : bot.color;
       usedColors.add(color);
-      roster.push({
-        id: `bot_${botIdx}`,
-        codename: `BOT-${candidate.codename}`,
-        color,
-        gadget: 'emp_jammer',
+      const lvl = getLevelProgress(bot.level * 180);
+      list.push({
+        id: `bot_${idx}`,
+        codename: `BOT-${bot.codename}`,
+        avatarColor: color,
+        level: bot.level,
+        rankTitle: lvl.rankTitle,
         isBot: true,
         isHost: false
       });
     }
-    return roster;
+    return list;
   };
 
-  const handleStartSolo = (settings: MatchSettings) => {
-    soundEngine.unlock();
-    soundEngine.playUiClick();
-    lastSettingsRef.current = settings;
-    botMemoryRef.current = createBotMemory();
-    recordedMatchIdRef.current = null;
-
-    const humans: LobbyPlayerInput[] = [
+  const startSoloMatch = (rules: HouseRules) => {
+    unoSound.unlock();
+    unoSound.playCardSnap();
+    rulesRef.current = rules;
+    savedMatchIdRef.current = null;
+    setVictoryMeta(null);
+    setChatMessages([]);
+    const myLvl = getLevelProgress(profile.xp);
+    const humans: LobbySeatSeed[] = [
       {
         id: profile.id,
         codename: profile.codename,
-        color: profile.suitColor,
-        gadget: profile.gadget,
+        avatarColor: profile.suitColor,
+        level: myLvl.level,
+        rankTitle: myLvl.rankTitle,
         isBot: false,
         isHost: true
       }
     ];
-    const roster = buildSquadRoster(humans, settings);
-    const created = createMatchState(`solo_${Date.now()}`, null, 'solo', roster, settings);
-    const started = startMatch(created, FACILITY_MAP, Math.random, settings.moleCount, settings.killCooldownSec);
-    soundEngine.playRoleReveal(started.players[profile.id].role === 'mole');
-    commitMatchState(started, false);
+    const seats = fillBotSeats(humans, rules.targetPlayers);
+    const state = createUnoMatch(`solo_${Date.now()}`, null, 'solo', seats, rules);
+    commitState(state, false);
   };
 
-  const handleStartSquadMatch = () => {
+  const startSquadMatch = (rules: HouseRules) => {
     if (!activeRoomCode) return;
-    soundEngine.unlock();
-    soundEngine.playUiClick();
-    botMemoryRef.current = createBotMemory();
-    recordedMatchIdRef.current = null;
-    const settings = lastSettingsRef.current;
-
-    const humans: LobbyPlayerInput[] =
+    unoSound.unlock();
+    unoSound.playCardSnap();
+    rulesRef.current = rules;
+    savedMatchIdRef.current = null;
+    setVictoryMeta(null);
+    setChatMessages([]);
+    const myLvl = getLevelProgress(profile.xp);
+    const humans: LobbySeatSeed[] =
       squadPeers.length > 0
         ? squadPeers.map((p) => ({
             id: p.id,
             codename: p.codename,
-            color: p.color,
-            gadget: p.gadget,
+            avatarColor: p.color,
+            level: p.level,
+            rankTitle: p.rankTitle,
             isBot: false,
             isHost: p.id === hostId
           }))
@@ -426,263 +310,204 @@ export default function App() {
             {
               id: profile.id,
               codename: profile.codename,
-              color: profile.suitColor,
-              gadget: profile.gadget,
+              avatarColor: profile.suitColor,
+              level: myLvl.level,
+              rankTitle: myLvl.rankTitle,
               isBot: false,
               isHost: true
             }
           ];
-
-    const roster = settings.botFill ? buildSquadRoster(humans, settings) : humans;
-    const created = createMatchState(
-      `squad_${activeRoomCode}_${Date.now()}`,
-      activeRoomCode,
-      'squad',
-      roster,
-      settings
-    );
-    const started = startMatch(created, FACILITY_MAP, Math.random, settings.moleCount, settings.killCooldownSec);
-    soundEngine.playRoleReveal(started.players[profile.id]?.role === 'mole');
+    const seats = fillBotSeats(humans, Math.max(humans.length, rules.targetPlayers));
+    const state = createUnoMatch(`squad_${activeRoomCode}_${Date.now()}`, activeRoomCode, 'squad', seats, rules);
     void updateRoomMeta(activeRoomCode, { status: 'playing' });
-    commitMatchState(started, true);
+    commitState(state, true);
   };
 
-  // Authoritative simulation tick (Solo or Squad Host)
-  useEffect(() => {
-    if (!matchState || !isHostAuthority) return;
-
-    let syncAccumulator = 0;
-    let lastTickMs = performance.now();
-    const interval = setInterval(() => {
-      const current = matchRef.current;
-      const nowMs = performance.now();
-      const dt = Math.min(0.2, Math.max(0.01, (nowMs - lastTickMs) / 1000));
-      lastTickMs = nowMs;
-
-      if (!current || current.phase === 'ended' || current.phase === 'lobby') return;
-
-      let next = stepMatchTimers(current, dt, FACILITY_MAP, lastSettingsRef.current.killCooldownSec);
-      next = stepBotAgents(next, dt, FACILITY_MAP, botMemoryRef.current);
-
-      const phaseChanged = next.phase !== current.phase;
-      const bodyChanged = next.bodies.length !== current.bodies.length;
-      const sabChanged = Boolean(next.sabotage) !== Boolean(current.sabotage);
-      const taskChanged = next.totalTasksCompleted !== current.totalTasksCompleted;
-
-      syncAccumulator += dt;
-      const shouldBroadcast =
-        current.mode === 'squad' && (phaseChanged || bodyChanged || sabChanged || taskChanged || syncAccumulator >= 0.25);
-
-      if (shouldBroadcast) syncAccumulator = 0;
-      commitMatchState(next, shouldBroadcast);
-    }, 50);
-
-    return () => clearInterval(interval);
-  }, [Boolean(matchState), isHostAuthority, commitMatchState]);
-
-  // Persist stats to Supabase when match ends
-  useEffect(() => {
-    if (!matchState || matchState.phase !== 'ended' || !matchState.winner) return;
-    if (recordedMatchIdRef.current === matchState.matchId) return;
-    recordedMatchIdRef.current = matchState.matchId;
-
-    const lp = matchState.players[profile.id];
-    if (lp) {
-      const won =
-        (matchState.winner === 'mole' && lp.role === 'mole') ||
-        (matchState.winner === 'operatives' && lp.role !== 'mole');
-      handleUpdateProfile({
-        matchesPlayed: profile.matchesPlayed + 1,
-        wins: profile.wins + (won ? 1 : 0),
-        moleWins: profile.moleWins + (won && lp.role === 'mole' ? 1 : 0),
-        operativeWins: profile.operativeWins + (won && lp.role !== 'mole' ? 1 : 0),
-        tasksCompleted: profile.tasksCompleted + lp.completedTaskIds.length
-      });
-    }
-
-    if (isHostAuthority) {
-      void recordMatchResult({
-        roomCode: matchState.roomCode,
-        mode: matchState.mode,
-        winnerFaction: matchState.winner,
-        winReason: matchState.winReason ?? 'Operation Complete',
-        durationSec: Math.max(1, Math.round((Date.now() - matchState.startedAt) / 1000)),
-        players: Object.values(matchState.players).map((p) => ({
-          id: p.id,
-          codename: p.codename,
-          role: p.role,
-          color: p.color,
-          alive: p.alive
-        }))
-      });
-      if (matchState.roomCode) {
-        void updateRoomMeta(matchState.roomCode, { status: 'lobby' });
-      }
-    }
-  }, [matchState?.phase, matchState?.matchId]);
-
-  // Mount & destroy Phaser 3 WebGL Canvas cleanly
-  useEffect(() => {
-    if (!matchState || !phaserContainerRef.current) return;
-    if (phaserGameRef.current) return;
-
-    const scene = new FacilityScene();
-    scene.bindCallbacks({
-      getLocalPlayerId: () => profile.id,
-      getLatestMatchState: () => matchRef.current!,
-      onLocalMove: (pos: Vec2, vel: Vec2, aimAngle: number) => {
-        const cur = matchRef.current;
-        if (!cur || !cur.players[profile.id]) return;
-        cur.players[profile.id] = {
-          ...cur.players[profile.id],
-          pos,
-          vel,
-          aimAngle
-        };
-        if (cur.mode === 'squad' && adapterRef.current) {
-          adapterRef.current.sendMove({
-            playerId: profile.id,
-            pos,
-            vel,
-            aimAngle,
-            inVent: cur.players[profile.id].inVent
-          });
-        }
-      },
-      onPromptsChanged: (nextPrompts, nextKillTarget, nextRoom) => {
-        setPrompts(nextPrompts);
-        setKillTargetId(nextKillTarget);
-        setCurrentRoomId(nextRoom);
-      },
-      onInteractPrompt: (prompt) => handleInteractPrompt(prompt),
-      onTriggerKill: (targetId) => dispatchAction({ type: 'kill', killerId: profile.id, victimId: targetId }),
-      onTriggerReport: (bodyId) => dispatchAction({ type: 'report_body', reporterId: profile.id, bodyId })
-    });
-
-    sceneRef.current = scene;
-    const game = new Phaser.Game({
-      type: Phaser.AUTO,
-      parent: phaserContainerRef.current,
-      width: window.innerWidth,
-      height: window.innerHeight,
-      backgroundColor: '#0B0F14',
-      scale: {
-        mode: Phaser.Scale.RESIZE,
-        autoCenter: Phaser.Scale.CENTER_BOTH
-      },
-      scene: [scene]
-    });
-    phaserGameRef.current = game;
-
-    return () => {
-      game.destroy(true);
-      phaserGameRef.current = null;
-      sceneRef.current = null;
-    };
-  }, [Boolean(matchState)]);
-
-  const dispatchAction = (action: PlayerActionPacket) => {
-    const cur = matchRef.current;
-    if (!cur) return;
-    if (cur.mode === 'solo' || isHostAuthority) {
-      applyActionOnHost(action);
+  const dispatchAction = (action: UnoAction) => {
+    const active = matchState;
+    if (!active) return;
+    if (active.mode === 'solo' || isHost) {
+      handleAuthoritativeAction(action);
     } else {
       adapterRef.current?.sendAction(action);
     }
   };
 
-  const handleInteractPrompt = (prompt: NearbyPrompt) => {
-    soundEngine.playUiClick();
-    if (prompt.kind === 'task') {
-      const station = FACILITY_MAP.tasks.find((t) => t.id === prompt.id);
-      if (station) setActiveTask(station);
-    } else if (prompt.kind === 'cctv') {
-      setCctvOpen(true);
-    } else if (prompt.kind === 'body') {
-      dispatchAction({ type: 'report_body', reporterId: profile.id, bodyId: prompt.id });
-    } else if (prompt.kind === 'emergency') {
-      dispatchAction({ type: 'emergency_meeting', callerId: profile.id });
-    } else if (prompt.kind === 'sabotage_fix') {
-      dispatchAction({ type: 'repair_sabotage', playerId: profile.id, nodeId: prompt.id });
-    } else if (prompt.kind === 'vent') {
-      const vent = FACILITY_MAP.vents.find((v) => v.id === prompt.id);
-      const cur = matchRef.current;
-      const lp = cur?.players[profile.id];
-      if (!vent || !lp) return;
-      const nextVentId = vent.linkedTo[0];
-      const nextVent = FACILITY_MAP.vents.find((v) => v.id === nextVentId) ?? vent;
-      dispatchAction({
-        type: 'vent_move',
-        playerId: profile.id,
-        inVent: false,
-        pos: { ...nextVent.pos }
+  // Turn countdown & Smart AI Bot turn scheduler (Host / Solo authoritative)
+  useEffect(() => {
+    if (!matchState || matchState.phase !== 'active' || !isHost) return;
+
+    const timer = window.setInterval(() => {
+      const curr = authStateRef.current;
+      if (!curr || curr.phase !== 'active') return;
+      const nextSec = Math.max(0, curr.turnTimerRemaining - 0.5);
+      if (nextSec <= 0) {
+        const activeId = curr.seatOrder[curr.currentTurnIndex];
+        handleAuthoritativeAction({ type: 'timeout_turn', playerId: activeId });
+      } else {
+        const updated = { ...curr, turnTimerRemaining: nextSec };
+        authStateRef.current = updated;
+        setMatchState((prev) => (prev ? { ...prev, turnTimerRemaining: nextSec } : prev));
+      }
+    }, 500);
+
+    return () => window.clearInterval(timer);
+  }, [matchState?.phase, matchState?.matchId, isHost, handleAuthoritativeAction]);
+
+  useEffect(() => {
+    if (!matchState || matchState.phase !== 'active' || !isHost) return;
+    const curr = authStateRef.current;
+    if (!curr) return;
+    const activeId = curr.seatOrder[curr.currentTurnIndex];
+    const activePlayer = curr.players[activeId];
+    if (!activePlayer || !activePlayer.isBot) return;
+
+    const botTimeout = window.setTimeout(() => {
+      const latest = authStateRef.current;
+      if (!latest || latest.phase !== 'active') return;
+      // Bots also try to catch human UNO lapses sometimes!
+      if (latest.unoVulnerablePlayerId && latest.unoVulnerablePlayerId !== activeId && Math.random() < 0.45) {
+        handleAuthoritativeAction({ type: 'catch_uno', catcherId: activeId });
+        return;
+      }
+      const action = chooseBotAction(latest, activeId);
+      if (action) {
+        if (action.type === 'play_card' && activePlayer.hand.length === 2 && Math.random() < 0.78) {
+          handleAuthoritativeAction({ type: 'call_uno', playerId: activeId });
+        }
+        handleAuthoritativeAction(action);
+      }
+    }, 950);
+
+    return () => window.clearTimeout(botTimeout);
+  }, [matchState?.currentTurnIndex, matchState?.eventSeq, matchState?.phase, isHost, handleAuthoritativeAction]);
+
+  // Sync forced Silence card state with WebRTC Mic
+  useEffect(() => {
+    const me = matchState?.players[profile.id];
+    voiceRef.current.setForcedSilence(Boolean(me && me.silencedRounds > 0));
+  }, [matchState?.players, profile.id]);
+
+  // Record XP, Level-Up & Supabase Leaderboard when match ends
+  useEffect(() => {
+    if (!matchState || matchState.phase !== 'ended' || savedMatchIdRef.current === matchState.matchId) return;
+    savedMatchIdRef.current = matchState.matchId;
+
+    const me = matchState.players[profile.id];
+    if (me) {
+      const won = matchState.winnerId === profile.id;
+      const gained = computeMatchXp({
+        won,
+        specialsPlayed: me.stats.specialsPlayed,
+        unoCalls: me.stats.unoCalls,
+        penaltiesDealt: me.stats.penaltiesDealt
       });
-      sceneRef.current?.burstParticles(nextVent.pos, 0x2ec4b6);
+      const oldLevel = getLevelProgress(profile.xp).level;
+      const nextXp = profile.xp + gained;
+      const newLevel = getLevelProgress(nextXp).level;
+      setVictoryMeta({
+        matchId: matchState.matchId,
+        xpEarned: gained,
+        totalXpAfter: nextXp,
+        leveledUp: newLevel > oldLevel
+      });
+      updateProfile({
+        xp: nextXp,
+        matchesPlayed: profile.matchesPlayed + 1,
+        wins: profile.wins + (won ? 1 : 0),
+        unoCalls: profile.unoCalls + me.stats.unoCalls,
+        penaltiesDealt: profile.penaltiesDealt + me.stats.penaltiesDealt
+      });
+    }
+
+    if (isHost) {
+      void recordMatchResult({
+        roomCode: matchState.roomCode,
+        mode: matchState.mode,
+        winnerFaction: matchState.winnerId === profile.id ? 'operatives' : 'mole',
+        winReason: matchState.winReason ?? 'UNO Match Complete',
+        durationSec: Math.max(1, Math.round((Date.now() - matchState.startedAt) / 1000)),
+        players: Object.values(matchState.players).map((p) => ({
+          id: p.id,
+          codename: p.codename,
+          cardsLeft: p.cardCount,
+          color: p.avatarColor
+        }))
+      });
+      if (matchState.roomCode) void updateRoomMeta(matchState.roomCode, { status: 'lobby' });
+    }
+  }, [matchState?.phase, matchState?.matchId]);
+
+  const handleSendChat = (text: string) => {
+    const msg: TableChatMessage = {
+      id: `chat_${Date.now()}_${Math.random()}`,
+      senderId: profile.id,
+      senderName: profile.codename,
+      senderColor: profile.suitColor,
+      text: text.slice(0, 120),
+      timestamp: Date.now()
+    };
+    setChatMessages((prev) => [...prev.slice(-30), msg]);
+    if (matchState?.mode === 'squad') {
+      adapterRef.current?.sendChat(msg);
     }
   };
 
-  const handleForensicScan = () => {
-    const cur = matchRef.current;
-    const lp = cur?.players[profile.id];
-    if (!cur || !lp || lp.role !== 'informant' || lp.forensicScanLeft <= 0) return;
-    soundEngine.playTaskSuccess();
-    const nearby = Object.values(cur.players).filter(
-      (p) => p.id !== lp.id && p.alive && Math.hypot(p.pos.x - lp.pos.x, p.pos.y - lp.pos.y) < 420
-    );
-    const roomName = getRoomDisplayName(findRoomAt(lp.pos, FACILITY_MAP), FACILITY_MAP);
-    const trace =
-      nearby.length > 0
-        ? `FORENSIC TRACE (${roomName}): Detected ${nearby.map((p) => `${p.codename} [${p.color.toUpperCase()}]`).join(', ')}`
-        : `FORENSIC TRACE (${roomName}): No recent thermal signatures nearby.`;
-
-    setForensicToast(trace);
-    setTimeout(() => setForensicToast(null), 5000);
-
-    const updated: MatchState = {
-      ...cur,
-      players: {
-        ...cur.players,
-        [lp.id]: { ...lp, forensicScanLeft: lp.forensicScanLeft - 1 }
-      }
-    };
-    commitMatchState(updated, cur.mode === 'squad' && isHostAuthority);
+  const handleJoinVoice = async () => {
+    const peerIds = squadPeers.map((p) => p.id);
+    const res = await voiceRef.current.joinVoice(peerIds);
+    if (res.ok) {
+      setVoiceJoined(true);
+      setVoiceStatusMsg(null);
+    } else {
+      setVoiceStatusMsg(res.error ?? 'Voice unavailable');
+    }
   };
 
-  const handleExitMatch = () => {
-    setActiveTask(null);
-    setCctvOpen(false);
-    setSabotageOpen(false);
-    commitMatchState(null, false);
+  const handleLeaveVoice = () => {
+    voiceRef.current.leaveVoice();
+    setVoiceJoined(false);
+    setMicMuted(false);
+  };
+
+  const handleToggleMic = () => {
+    const next = !micMuted;
+    setMicMuted(next);
+    voiceRef.current.setMicMuted(next);
+  };
+
+  const handleToggleDeafen = () => {
+    const next = !deafened;
+    setDeafened(next);
+    voiceRef.current.setDeafened(next);
+  };
+
+  const leaveMatch = () => {
+    voiceRef.current.leaveVoice();
+    setVoiceJoined(false);
+    authStateRef.current = null;
+    setMatchState(null);
+    setVictoryMeta(null);
     void refreshDirectory();
   };
 
-  const handlePlayAgain = () => {
-    if (activeRoomCode) {
-      if (isHostAuthority) handleStartSquadMatch();
-    } else {
-      handleStartSolo(lastSettingsRef.current);
-    }
-  };
-
-  const toggleMute = () => {
+  const toggleAudioMute = () => {
     const next = !muted;
     setMuted(next);
-    soundEngine.setMuted(next);
+    unoSound.setMuted(next);
   };
-
-  const localPlayer = matchState?.players[profile.id];
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      {!matchState || !localPlayer ? (
-        <LobbyScreen
+      {!matchState ? (
+        <UnoLobby
           profile={profile}
-          onUpdateProfile={handleUpdateProfile}
-          onStartSolo={handleStartSolo}
+          onUpdateProfile={updateProfile}
+          onStartSolo={startSoloMatch}
           onCreateRoom={handleCreateRoom}
           onJoinRoom={handleJoinRoom}
           onLeaveRoom={handleLeaveRoom}
-          onStartSquadMatch={handleStartSquadMatch}
+          onStartSquadMatch={startSquadMatch}
           activeRoomCode={activeRoomCode}
           squadPeers={squadPeers}
           hostId={hostId}
@@ -692,101 +517,43 @@ export default function App() {
           busyMessage={busyMessage}
           errorMessage={errorMessage}
           muted={muted}
-          onToggleMute={toggleMute}
+          onToggleMute={toggleAudioMute}
         />
       ) : (
         <>
-          <div ref={phaserContainerRef} style={{ width: '100%', height: '100%' }} />
-
-          <GameHUD
+          <UnoTable
             matchState={matchState}
-            localPlayer={localPlayer}
-            currentRoomId={currentRoomId}
-            prompts={prompts}
-            killTargetId={killTargetId}
+            localId={profile.id}
             muted={muted}
-            onToggleMute={toggleMute}
-            onExitMatch={handleExitMatch}
-            onInteract={handleInteractPrompt}
-            onKill={(targetId) => dispatchAction({ type: 'kill', killerId: profile.id, victimId: targetId })}
-            onReport={(bodyId) => dispatchAction({ type: 'report_body', reporterId: profile.id, bodyId })}
-            onOpenSabotage={() => setSabotageOpen(true)}
-            onForensicScan={handleForensicScan}
-            onQuickPing={(text) => {
-              if (matchState.phase === 'meeting') {
-                dispatchAction({ type: 'chat', senderId: profile.id, text });
-              }
-            }}
-            onJoystickMove={(vec) => sceneRef.current?.setVirtualJoystick(vec)}
+            chatMessages={chatMessages}
+            speakingIds={speakingIds}
+            voiceJoined={voiceJoined}
+            micMuted={micMuted}
+            deafened={deafened}
+            voiceStatusMsg={voiceStatusMsg}
+            onAction={dispatchAction}
+            onToggleMute={toggleAudioMute}
+            onLeaveMatch={leaveMatch}
+            onJoinVoice={() => void handleJoinVoice()}
+            onLeaveVoice={handleLeaveVoice}
+            onToggleMic={handleToggleMic}
+            onToggleDeafen={handleToggleDeafen}
+            onSendChat={handleSendChat}
           />
-
-          {forensicToast && (
-            <div
-              className="tactical-panel font-mono"
-              style={{
-                position: 'fixed',
-                top: 74,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                zIndex: 45,
-                padding: '10px 16px',
-                borderRadius: 8,
-                borderColor: '#F5A623',
-                color: '#F5A623',
-                fontSize: 12
-              }}
-            >
-              {forensicToast}
-            </div>
-          )}
-
-          {matchState.phase === 'role_reveal' && (
-            <RoleRevealModal
-              localPlayer={localPlayer}
-              allPlayers={Object.values(matchState.players)}
-            />
-          )}
-
-          {activeTask && matchState.phase === 'active' && (
-            <TaskModal
-              station={activeTask}
-              onComplete={(taskId) => {
-                setActiveTask(null);
-                dispatchAction({ type: 'complete_task', playerId: profile.id, taskId });
-              }}
-              onClose={() => setActiveTask(null)}
-            />
-          )}
-
-          {cctvOpen && matchState.phase === 'active' && (
-            <CctvModal matchState={matchState} onClose={() => setCctvOpen(false)} />
-          )}
-
-          {sabotageOpen && matchState.phase === 'active' && (
-            <SabotageModal
-              onSelect={(type: SabotageType) => {
-                setSabotageOpen(false);
-                dispatchAction({ type: 'sabotage', moleId: profile.id, sabotageType: type });
-              }}
-              onClose={() => setSabotageOpen(false)}
-            />
-          )}
-
-          {(matchState.phase === 'meeting' || matchState.phase === 'ejecting') && (
-            <MeetingModal
+          {matchState.phase === 'ended' && victoryMeta && (
+            <UnoVictoryModal
               matchState={matchState}
-              localPlayer={localPlayer}
-              onVote={(targetId) => dispatchAction({ type: 'vote', voterId: profile.id, targetId })}
-              onSendChat={(text) => dispatchAction({ type: 'chat', senderId: profile.id, text })}
-            />
-          )}
-
-          {matchState.phase === 'ended' && (
-            <MatchResultModal
-              matchState={matchState}
-              localPlayer={localPlayer}
-              onPlayAgain={handlePlayAgain}
-              onReturnLobby={handleExitMatch}
+              localId={profile.id}
+              xpEarned={victoryMeta.xpEarned}
+              totalXpAfter={victoryMeta.totalXpAfter}
+              leveledUp={victoryMeta.leveledUp}
+              isHost={isHost}
+              onPlayAgain={() =>
+                matchState.mode === 'squad'
+                  ? startSquadMatch(rulesRef.current)
+                  : startSoloMatch(rulesRef.current)
+              }
+              onReturnLobby={leaveMatch}
             />
           )}
         </>
@@ -794,3 +561,5 @@ export default function App() {
     </div>
   );
 }
+
+export default App;

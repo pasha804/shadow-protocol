@@ -1,51 +1,25 @@
-# SHADOW PROTOCOL — Covert 2D Deduction
+# UNO: SHADOW ROYALE — Multiplayer Online & Solo Animated Card Arena
 
-A 2D top-down tactical spy/social-deduction HTML5 multiplayer game built with **React 19**, **Phaser 3**, **TypeScript**, **Vite**, **Anime.js**, **Motion**, and **Supabase** (`Postgres` + `Realtime`), hosted on **Cloudflare Pages** (100% Free Tier).
+A kinetic, fully animated Online Multiplayer & Solo UNO card game built with **React 19**, **TypeScript**, **Motion**, **Anime.js**, **WebRTC Voice Chat**, **Web Audio SFX**, and **Supabase Realtime**, hosted on **Cloudflare Pages** (100% Free Tier).
 
 - **Live Game URL:** https://shadow-protocol-bc7.pages.dev
 - **GitHub Repository:** https://github.com/pasha804/shadow-protocol
+- **Previous Game Backup:** Branch `backup/shadow-protocol`, Tag `v1.0-shadow-protocol`
 
 ## Features
-- **Game Modes:** Instant **Play Solo Ops** (smart AI bots with waypoint navigation & witness logic) and **Create Squad Room / Join Code** (online multiplayer via Supabase Realtime).
-- **Roles:** `Operative`, `The Mole`, and `The Informant` (with Forensic Scan).
-- **2D Facility Engine:** Raycasted directional flashlight vision cones blocking against walls, 6 interconnected rooms (`Site-09 Obsidian`), Air Duct Vents, Security CCTV Feeds, 5 mini-game decryption terminals, Sabotages (`Power Blackout`, `Comms Jam`, `Reactor Override`), Emergency Briefings & voting chat, plus synthesized Web Audio SFX.
-- **Controls:**
-  - `WASD` / Arrow Keys or Mobile Touch Joystick — Move
-  - Mouse Pointer — Aim Flashlight Cone
-  - `E` — Interact / Hack Terminal / Enter Vent
-  - `Q` — Report Neutralized Agent
-  - `SPACE` — Mole Takedown
+- **Modes:** Instant **Play Solo Arena** (vs 1–3 smart AI bots) and **Create Online Room / Join Code** (multiplayer with friends + `?room=` invite links + Public Live Rooms + AI bot seat fill).
+- **Decks:**
+  - **Classic UNO (108 cards):** `0–9`, `Skip`, `Reverse` (Skip in 2-player), `+2`, `Wild`, `Wild +4`.
+  - **Royale Chaos Deck:** Adds `Wild +6`, `Wild +3`, `Swap Hands`, `Silence 🔇`, `Duel Swords ⚔️`, and `Wild Reverse`.
+- **Hard-Cooked Animations & Comms:**
+  - Sequential flying `+2/+3/+4/+6` penalty card bombardments, tabletop micro-shake, 60fps HTML5 particle canvas, rotating suit direction ring, Duel clash overlay, and Swap Hand arcs.
+  - **Live Voice Chat (WebRTC P2P Mesh)** with mic/deafen toggles & speaking halo + **Live Text Chat Drawer & Quick Taunts**.
+  - **Agent Level & XP Progression** (`Street Agent` -> `Card Shark` -> `Tactical Ace` -> `Syndicate VIP` -> `Shadow Royale`) synced to Supabase.
 
-## Tech Stack (100% Free Tier)
-- **Frontend & 2D Engine:** React 19, Phaser 3.87, Vite 6, TypeScript 5.7, Anime.js, Motion
-- **Backend & Realtime:** Supabase Free Tier (`profiles`, `rooms`, `match_results`, Realtime broadcast + presence)
-- **Hosting & CI/CD:** Cloudflare Pages (`shadow-protocol`) + GitHub Actions
-
-## Local Development
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Copy `.env.example` to `.env.local` and configure:
-   ```env
-   VITE_SUPABASE_URL=https://idcxkegtirqpqywrhdtl.supabase.co
-   VITE_SUPABASE_PUBLISHABLE_KEY=<your-publishable-key>
-   ```
-3. Start dev server:
-   ```bash
-   npm run dev
-   ```
-4. Run checks:
-   ```bash
-   npm run typecheck
-   npm test
-   npm run build
-   ```
-
-## Auto-Deploy Workflow (`git push` -> Live Site)
-Every push to `main` automatically runs TypeScript checking, Vitest unit tests, and the production Vite build in `.github/workflows/ci.yml`:
-1. GitHub repository variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) are already configured.
-2. Cloudflare Pages (`shadow-protocol`) build configuration (`npm run build` -> `dist`) and environment variables are configured.
-3. To enable one-step auto-deployment from `main` -> Cloudflare Pages (`https://shadow-protocol-bc7.pages.dev`):
-   - Add `CLOUDFLARE_API_TOKEN` (with **Cloudflare Pages: Edit** permission) to **GitHub -> Settings -> Secrets and variables -> Actions -> Repository secrets**, OR connect the Cloudflare Pages GitHub App from the Cloudflare Dashboard.
-4. **Database Schema:** Version-controlled under `supabase/migrations/20261212000000_init_shadow_protocol.sql`.
+## Local Development & Verification
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```

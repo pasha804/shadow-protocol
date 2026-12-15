@@ -1,31 +1,23 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import type { MatchState } from '../types/game';
-import type {
-  INetworkAdapter,
-  MovePacket,
-  PlayerActionPacket,
-  PresencePeer
-} from './networkAdapter';
+import type { UnoAction, UnoMatchState } from '../types/uno';
+import type { TableChatMessage } from '../ui/components/TableCommsBar';
+import type { INetworkAdapter, PresencePeer } from './networkAdapter';
 import { supabase } from './supabaseClient';
+import type { VoiceSignalPayload } from './voiceMesh';
 
-/**
- * Supabase Realtime (Presence + Broadcast) multiplayer adapter.
- * Throttles movement broadcasts to 5 Hz (200ms) to keep Realtime traffic
- * safely within Supabase Free Tier limits (100 msgs/sec, 2M msgs/month).
- */
 export class SupabaseRealtimeAdapter implements INetworkAdapter {
   private channel: RealtimeChannel | null = null;
-  private lastMoveSentAt = 0;
-  private moveThrottleMs = 200;
+  private localId = '';
 
   async connect(
     roomCode: string,
     localPeer: PresencePeer,
     callbacks: {
       onPeersChanged: (peers: PresencePeer[], hostId: string) => void;
-      onStateSync: (state: MatchState) => void;
-      onMoveReceived: (move: MovePacket) => void;
-      onActionRequest: (action: PlayerActionPacket) => void;
+      onStateSync: (state: UnoMatchState) => void;
+      onActionRequest: (action: UnoAction) => void;
+      onChatMessage: (msg: TableChatMessage) => void;
+      onVoiceSignal: (sig: VoiceSignalPayload) => void;
     }
   ): Promise<void> {
     if (!supabase) {
@@ -33,8 +25,9 @@ export class SupabaseRealtimeAdapter implements INetworkAdapter {
     }
 
     await this.disconnect();
+    this.localId = localPeer.id;
 
-    const channel = supabase.channel(`shadow_room:${roomCode}`, {
+    const channel = supabase.channel(`uno_room:${roomCode}`, {
       config: {
         presence: { key: localPeer.id },
         broadcast: { self: false }
@@ -46,28 +39,25 @@ export class SupabaseRealtimeAdapter implements INetworkAdapter {
         const presenceState = channel.presenceState<PresencePeer>();
         const peers: PresencePeer[] = [];
         for (const entries of Object.values(presenceState)) {
-          if (entries && entries.length > 0) {
-            peers.push(entries[0]);
-          }
+          if (entries && entries.length > 0) peers.push(entries[0]);
         }
         peers.sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id));
         const hostId = peers[0]?.id ?? localPeer.id;
         callbacks.onPeersChanged(peers, hostId);
       })
       .on('broadcast', { event: 'state_sync' }, ({ payload }) => {
-        if (payload?.state) {
-          callbacks.onStateSync(payload.state as MatchState);
-        }
-      })
-      .on('broadcast', { event: 'move' }, ({ payload }) => {
-        if (payload) {
-          callbacks.onMoveReceived(payload as MovePacket);
+        if (payload?.forPlayerId === this.localId && payload?.state) {
+          callbacks.onStateSync(payload.state as UnoMatchState);
         }
       })
       .on('broadcast', { event: 'action_req' }, ({ payload }) => {
-        if (payload) {
-          callbacks.onActionRequest(payload as PlayerActionPacket);
-        }
+        if (payload) callbacks.onActionRequest(payload as UnoAction);
+      })
+      .on('broadcast', { event: 'chat_msg' }, ({ payload }) => {
+        if (payload) callbacks.onChatMessage(payload as TableChatMessage);
+      })
+      .on('broadcast', { event: 'voice_sig' }, ({ payload }) => {
+        if (payload) callbacks.onVoiceSignal(payload as VoiceSignalPayload);
       });
 
     await new Promise<void>((resolve, reject) => {
@@ -84,34 +74,28 @@ export class SupabaseRealtimeAdapter implements INetworkAdapter {
     this.channel = channel;
   }
 
-  sendMove(move: MovePacket): void {
+  sendAction(action: UnoAction): void {
     if (!this.channel) return;
-    const now = performance.now();
-    if (now - this.lastMoveSentAt < this.moveThrottleMs) return;
-    this.lastMoveSentAt = now;
-    void this.channel.send({
-      type: 'broadcast',
-      event: 'move',
-      payload: move
-    });
+    void this.channel.send({ type: 'broadcast', event: 'action_req', payload: action });
   }
 
-  sendAction(action: PlayerActionPacket): void {
-    if (!this.channel) return;
-    void this.channel.send({
-      type: 'broadcast',
-      event: 'action_req',
-      payload: action
-    });
-  }
-
-  broadcastState(state: MatchState): void {
+  sendTargetedState(targetPlayerId: string, state: UnoMatchState): void {
     if (!this.channel) return;
     void this.channel.send({
       type: 'broadcast',
       event: 'state_sync',
-      payload: { state }
+      payload: { forPlayerId: targetPlayerId, state }
     });
+  }
+
+  sendChat(msg: TableChatMessage): void {
+    if (!this.channel) return;
+    void this.channel.send({ type: 'broadcast', event: 'chat_msg', payload: msg });
+  }
+
+  sendVoiceSignal(sig: VoiceSignalPayload): void {
+    if (!this.channel) return;
+    void this.channel.send({ type: 'broadcast', event: 'voice_sig', payload: sig });
   }
 
   async disconnect(): Promise<void> {

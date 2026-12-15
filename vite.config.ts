@@ -9,8 +9,7 @@ const EXTERNAL_IMPORT_MAP: Record<string, string> = {
   'motion/react': 'https://esm.sh/motion@12.4.7/react?deps=react@19.0.0,react-dom@19.0.0',
   animejs: 'https://esm.sh/animejs@3.2.2',
   'lucide-react': 'https://esm.sh/lucide-react@0.475.0?deps=react@19.0.0',
-  '@supabase/supabase-js': 'https://esm.sh/@supabase/supabase-js@2.49.1',
-  phaser: 'https://esm.sh/phaser@3.87.0'
+  '@supabase/supabase-js': 'https://esm.sh/@supabase/supabase-js@2.49.1'
 };
 
 function cdnImportMapPlugin(): Plugin {
@@ -35,12 +34,11 @@ export default defineConfig({
         manualChunks(id) {
           const norm = id.replace(/\\/g, '/');
           if (norm.includes('/src/engine/')) return 'engine';
-          if (norm.includes('/src/game/')) return 'scene';
           if (norm.includes('/src/network/') || norm.includes('/src/audio/')) return 'services';
-          if (norm.includes('/src/ui/components/LobbyScreen') || norm.includes('/src/ui/components/AgentAvatar') || norm.includes('/src/ui/components/BrandCrest')) return 'lobby';
-          if (norm.includes('/src/ui/components/GameHUD')) return 'hud';
-          if (norm.includes('/src/ui/components/MeetingModal') || norm.includes('/src/ui/components/TaskModal')) return 'modals-a';
-          if (norm.includes('/src/ui/components/')) return 'modals-b';
+          if (norm.includes('/src/ui/components/UnoCard') || norm.includes('/src/ui/components/TableParticles')) return 'cards';
+          if (norm.includes('/src/ui/components/UnoLobby')) return 'lobby';
+          if (norm.includes('/src/ui/components/UnoTable')) return 'table';
+          if (norm.includes('/src/ui/components/')) return 'modals';
         }
       }
     }
