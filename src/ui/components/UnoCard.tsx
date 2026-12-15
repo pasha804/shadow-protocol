@@ -236,7 +236,8 @@ function renderCenterIllustration(card: UnoCardModel, centerPx: number, inkColor
         fontStyle: 'italic',
         color: inkColor,
         lineHeight: 1,
-        textShadow: '2px 2px 0 rgba(11, 15, 20, 0.28)',
+        WebkitTextStroke: '1.1px rgba(9, 13, 18, 0.82)',
+        textShadow: '2.5px 2.5px 0 rgba(9, 13, 18, 0.34)',
         textDecoration: underline6or9 ? 'underline' : 'none',
         textUnderlineOffset: '3px'
       }}
@@ -382,24 +383,38 @@ export function UnoCard({
       }}
     >
       <div
-        className={isHolo ? 'holo-sheen' : undefined}
         style={{
           width: '100%',
           height: '100%',
           borderRadius: 8.5,
           background: faceGradient,
+          boxShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.2)',
           position: 'relative',
           overflow: 'hidden',
           display: 'grid',
           placeItems: 'center'
         }}
       >
+        {/* Holographic prismatic foil overlay for Wild +4 / +6 */}
+        {isHolo && (
+          <div
+            className="holo-sheen"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              opacity: 0.65,
+              mixBlendMode: 'screen',
+              pointerEvents: 'none'
+            }}
+          />
+        )}
+
         {/* Top-left card stock specular sheen */}
         <div
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.03) 38%, transparent 55%)',
+            background: 'linear-gradient(135deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0.04) 38%, transparent 56%)',
             pointerEvents: 'none'
           }}
         />

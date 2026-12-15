@@ -73,26 +73,26 @@ export function TableCommsBar({
     <div style={{ position: 'fixed', bottom: 16, left: 16, zIndex: 42 }}>
       {open && (
         <div
-          className="royale-panel"
+          className="brass-frame"
           style={{
-            width: 310,
+            width: 316,
             maxWidth: 'calc(100vw - 32px)',
-            borderRadius: 12,
-            padding: 12,
+            borderRadius: 16,
+            padding: 14,
             marginBottom: 10,
             display: 'flex',
             flexDirection: 'column',
-            gap: 8
+            gap: 9
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="font-mono" style={{ fontSize: 11, color: '#10B981', fontWeight: 700 }}>
+            <span className="font-mono" style={{ fontSize: 10.5, letterSpacing: '0.14em', color: '#E5B95C', fontWeight: 700 }}>
               {isMultiplayer ? 'SQUAD LIVE COMMS' : 'TABLE CHAT & TAUNTS'}
             </span>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              style={{ background: 'transparent', border: 'none', color: '#94A3B8', cursor: 'pointer' }}
+              style={{ background: 'transparent', border: 'none', color: '#9CA3AF', cursor: 'pointer' }}
             >
               <X size={16} />
             </button>
@@ -132,10 +132,11 @@ export function TableCommsBar({
                 <div
                   key={m.id}
                   style={{
-                    padding: '6px 8px',
-                    borderRadius: 6,
-                    background: '#080C10',
-                    borderLeft: `3px solid ${SUIT_PALETTES[m.senderColor]?.hex ?? '#F59E0B'}`
+                    padding: '7px 10px',
+                    borderRadius: 9,
+                    background: 'rgba(6, 9, 13, 0.72)',
+                    border: '1px solid rgba(255,255,255,0.06)',
+                    borderLeft: `3px solid ${SUIT_PALETTES[m.senderColor]?.hex ?? '#E5B95C'}`
                   }}
                 >
                   <div
@@ -163,11 +164,11 @@ export function TableCommsBar({
                 onClick={() => onSendChat(q)}
                 className="font-mono"
                 style={{
-                  padding: '3px 7px',
-                  borderRadius: 5,
-                  border: '1px solid var(--border-steel)',
-                  background: '#111827',
-                  color: '#CBD5E1',
+                  padding: '4px 9px',
+                  borderRadius: 999,
+                  border: '1px solid rgba(229, 185, 92, 0.24)',
+                  background: 'rgba(6, 9, 13, 0.65)',
+                  color: '#E5E7EB',
                   fontSize: 10,
                   cursor: isSilenced ? 'not-allowed' : 'pointer',
                   opacity: isSilenced ? 0.45 : 1
@@ -187,11 +188,11 @@ export function TableCommsBar({
               placeholder={isSilenced ? 'Silenced for 1 round!' : 'Type chat...'}
               style={{
                 flex: 1,
-                background: '#080C10',
-                border: '1px solid var(--border-steel)',
-                borderRadius: 6,
-                padding: '7px 10px',
-                color: '#F1F5F9',
+                background: 'rgba(6, 9, 13, 0.78)',
+                border: '1px solid rgba(229, 185, 92, 0.22)',
+                borderRadius: 999,
+                padding: '7px 12px',
+                color: '#FAF8F2',
                 fontSize: 12,
                 outline: 'none'
               }}
@@ -202,7 +203,8 @@ export function TableCommsBar({
               className="btn-emerald"
               style={{
                 width: 34,
-                borderRadius: 6,
+                height: 34,
+                borderRadius: '50%',
                 display: 'grid',
                 placeItems: 'center',
                 cursor: isSilenced ? 'not-allowed' : 'pointer'
@@ -222,16 +224,16 @@ export function TableCommsBar({
             setOpen((v) => !v);
             setUnread(0);
           }}
-          className="royale-panel font-mono"
+          className="brass-frame font-mono"
           style={{
             height: 40,
-            padding: '0 12px',
-            borderRadius: 10,
+            padding: '0 14px',
+            borderRadius: 999,
             display: 'flex',
             alignItems: 'center',
             gap: 7,
-            color: open ? '#10B981' : '#E2E8F0',
-            borderColor: open ? '#10B981' : 'var(--border-steel)',
+            color: open ? '#F6CE6E' : '#F5F2EB',
+            borderColor: open ? '#E5B95C' : 'rgba(229, 185, 92, 0.28)',
             fontSize: 11,
             fontWeight: 700,
             cursor: 'pointer'
@@ -271,12 +273,12 @@ export function TableCommsBar({
                 <button
                   type="button"
                   onClick={onToggleMic}
-                  className="royale-panel"
+                  className="velvet-glass"
                   title={micMuted ? 'Unmute Mic' : 'Mute Mic'}
                   style={{
                     width: 40,
                     height: 40,
-                    borderRadius: 10,
+                    borderRadius: '50%',
                     display: 'grid',
                     placeItems: 'center',
                     cursor: 'pointer',
@@ -289,16 +291,16 @@ export function TableCommsBar({
                 <button
                   type="button"
                   onClick={onToggleDeafen}
-                  className="royale-panel"
+                  className="velvet-glass"
                   title={deafened ? 'Undeafen Audio' : 'Mute Voice Output'}
                   style={{
                     width: 40,
                     height: 40,
-                    borderRadius: 10,
+                    borderRadius: '50%',
                     display: 'grid',
                     placeItems: 'center',
                     cursor: 'pointer',
-                    color: deafened ? '#F59E0B' : '#CBD5E1'
+                    color: deafened ? '#F6CE6E' : '#E5E7EB'
                   }}
                 >
                   {deafened ? <HeadphoneOff size={16} /> : <Headphones size={16} />}
@@ -311,7 +313,7 @@ export function TableCommsBar({
                   style={{
                     width: 40,
                     height: 40,
-                    borderRadius: 10,
+                    borderRadius: '50%',
                     display: 'grid',
                     placeItems: 'center',
                     cursor: 'pointer'

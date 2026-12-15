@@ -45,13 +45,13 @@ export function UnoVictoryModal({
         initial={{ scale: 0.82, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-        className="royale-panel"
+        className="brass-frame"
         style={{
           width: '100%',
           maxWidth: 620,
-          borderRadius: 16,
-          padding: 26,
-          borderColor: didWin ? '#F59E0B' : '#253447',
+          borderRadius: 20,
+          padding: 28,
+          borderColor: didWin ? '#E5B95C' : 'rgba(229, 185, 92, 0.28)',
           textAlign: 'center'
         }}
       >
@@ -72,12 +72,12 @@ export function UnoVictoryModal({
         </div>
 
         <div
-          className="font-display"
+          className="font-crest"
           style={{
-            fontSize: 'clamp(28px, 5vw, 42px)',
-            fontWeight: 700,
-            color: '#F59E0B',
-            marginTop: 4
+            fontSize: 'clamp(28px, 5vw, 40px)',
+            fontWeight: 800,
+            color: '#F6CE6E',
+            marginTop: 6
           }}
         >
           {winner ? `${winner.codename} WINS!` : 'MATCH COMPLETE'}
@@ -204,13 +204,11 @@ export function UnoVictoryModal({
           <button
             type="button"
             onClick={onReturnLobby}
-            className="font-display"
+            className="velvet-glass font-display"
             style={{
               padding: '12px 24px',
               borderRadius: 10,
-              border: '1px solid var(--border-bright)',
-              background: '#172130',
-              color: '#F1F5F9',
+              color: '#FAF8F2',
               fontSize: 16,
               fontWeight: 700,
               cursor: 'pointer'

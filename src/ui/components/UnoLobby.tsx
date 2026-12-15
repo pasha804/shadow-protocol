@@ -25,6 +25,7 @@ import {
   type UnoCard as UnoCardModel
 } from '../../types/uno';
 import { UnoCard } from './UnoCard';
+import { TableParticles } from './TableParticles';
 
 interface UnoLobbyProps {
   profile: PlayerProfile;
@@ -160,6 +161,7 @@ export function UnoLobby({
         position: 'relative'
       }}
     >
+      <TableParticles accentHex="#E5B95C" />
       {/* Top Floating Brass & Velvet Command Header */}
       <header
         style={{
