@@ -33,8 +33,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           const norm = id.replace(/\\/g, '/');
+          if (norm.includes('/src/data/rpsCards') || norm.includes('/src/engine/rpsEngine') || norm.includes('/src/ui/components/RpsArena')) return 'rps';
           if (norm.includes('/src/engine/')) return 'engine';
-          if (norm.includes('/src/data/rpsCards') || norm.includes('/src/ui/components/RpsArena')) return 'rps';
           if (norm.includes('/src/network/') || norm.includes('/src/audio/')) return 'services';
           if (norm.includes('/src/ui/components/UnoCard') || norm.includes('/src/ui/components/TableParticles')) return 'cards';
           if (norm.includes('/src/ui/components/UnoLobby')) return 'lobby';
