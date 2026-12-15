@@ -79,7 +79,6 @@ export function UnoTable({
   const isMyTurn = matchState.phase === 'active' && activeSeatId === localId;
   const activeSuit = UNO_SUIT_META[matchState.activeColor];
 
-  // Order opponents around local player: Left -> Top -> Right
   const { opponents, seatSlots, seatCoords } = useMemo(() => {
     const order = matchState.seatOrder;
     const myIdx = Math.max(0, order.indexOf(localId));
@@ -93,24 +92,23 @@ export function UnoTable({
     };
     if (rotated.length === 1) {
       slots.push({ id: rotated[0], slot: 'top' });
-      coords[rotated[0]] = { xPct: 50, yPct: 16 };
+      coords[rotated[0]] = { xPct: 50, yPct: 14 };
     } else if (rotated.length === 2) {
       slots.push({ id: rotated[0], slot: 'left' });
       slots.push({ id: rotated[1], slot: 'right' });
-      coords[rotated[0]] = { xPct: 16, yPct: 38 };
-      coords[rotated[1]] = { xPct: 84, yPct: 38 };
+      coords[rotated[0]] = { xPct: 12, yPct: 44 };
+      coords[rotated[1]] = { xPct: 88, yPct: 44 };
     } else if (rotated.length >= 3) {
       slots.push({ id: rotated[0], slot: 'left' });
       slots.push({ id: rotated[1], slot: 'top' });
       slots.push({ id: rotated[2], slot: 'right' });
-      coords[rotated[0]] = { xPct: 14, yPct: 45 };
-      coords[rotated[1]] = { xPct: 50, yPct: 15 };
-      coords[rotated[2]] = { xPct: 86, yPct: 45 };
+      coords[rotated[0]] = { xPct: 12, yPct: 44 };
+      coords[rotated[1]] = { xPct: 50, yPct: 14 };
+      coords[rotated[2]] = { xPct: 88, yPct: 44 };
     }
     return { opponents: rotated, seatSlots: slots, seatCoords: coords };
   }, [matchState.seatOrder, localId]);
 
-  // Recent speech bubbles per player (last 4.5s)
   const latestBubbles = useMemo(() => {
     const map: Record<string, string> = {};
     const now = Date.now();
@@ -122,7 +120,6 @@ export function UnoTable({
     return map;
   }, [chatMessages]);
 
-  // Trigger audio + particle FX + screen shake cleanly when eventSeq advances
   useEffect(() => {
     const ev = matchState.lastEvent;
     if (!ev || ev.seq <= lastSeqPlayedRef.current) return;
@@ -134,12 +131,12 @@ export function UnoTable({
       window.setTimeout(() => setShaking(false), 480);
     };
 
-    const suitColorHex = ev.chosenColor ? UNO_SUIT_META[ev.chosenColor].hex : '#F59E0B';
+    const suitColorHex = ev.chosenColor ? UNO_SUIT_META[ev.chosenColor].hex : '#E5B95C';
 
     if (ev.kind === 'card_played') {
       if (ev.card?.color === 'wild') unoSound.playWildChord();
       else unoSound.playCardSnap();
-      particlesRef.current?.burst(0.54, 0.48, suitColorHex, (ev.count ?? 0) >= 3 ? 34 : 18);
+      particlesRef.current?.burst(0.56, 0.46, suitColorHex, (ev.count ?? 0) >= 3 ? 34 : 18);
       if ((ev.count ?? 0) >= 4) triggerShake();
     } else if (ev.kind === 'cards_drawn') {
       unoSound.playDrawTick(0);
@@ -160,11 +157,11 @@ export function UnoTable({
       particlesRef.current?.burst(pt.xPct / 100, pt.yPct / 100, '#E11D48', 24);
     } else if (ev.kind === 'reversed') {
       unoSound.playReverseSweep();
-      particlesRef.current?.burst(0.5, 0.48, suitColorHex, 26);
+      particlesRef.current?.burst(0.5, 0.46, suitColorHex, 26);
     } else if (ev.kind === 'swap_hands') {
       unoSound.playWildChord();
       triggerShake();
-      particlesRef.current?.burst(0.5, 0.48, '#10B981', 30);
+      particlesRef.current?.burst(0.5, 0.46, '#10B981', 30);
     } else if (ev.kind === 'duel_clash') {
       unoSound.playDuelClang();
       triggerShake();
@@ -183,7 +180,6 @@ export function UnoTable({
     }
   }, [matchState.lastEvent, seatCoords]);
 
-  // Clear pending modals whenever turn ends
   useEffect(() => {
     if (!isMyTurn) {
       setPendingCard(null);
@@ -230,6 +226,9 @@ export function UnoTable({
     matchState.phase === 'active' &&
     Boolean(matchState.unoVulnerablePlayerId && matchState.unoVulnerablePlayerId !== localId);
 
+  const turnPct = Math.max(0, Math.min(1, matchState.turnTimerRemaining / Math.max(1, matchState.rules.turnTimeSec)));
+  const activeSeatCoords = seatCoords[activeSeatId] ?? { xPct: 50, yPct: 50 };
+
   const renderOpponentSeat = (seatId: string, slot: 'left' | 'top' | 'right') => {
     const p: UnoPlayerState | undefined = matchState.players[seatId];
     if (!p) return null;
@@ -237,19 +236,23 @@ export function UnoTable({
     const isSpeaking = speakingIds.includes(p.id);
     const palette = SUIT_PALETTES[p.avatarColor] ?? SUIT_PALETTES.teal;
     const fanBackCount = Math.min(7, p.cardCount);
+    const ringRadius = 18;
+    const ringCirc = 2 * Math.PI * ringRadius;
+    const ringDashOffset = ringCirc * (1 - (isActive ? turnPct : 0));
+
     const posStyle: Record<string, string | number> =
       slot === 'top'
-        ? { top: 64, left: '50%', transform: 'translateX(-50%)' }
+        ? { top: 56, left: '50%', transform: 'translateX(-50%)' }
         : slot === 'left'
-        ? { top: '34%', left: 16 }
-        : { top: '34%', right: 16 };
+        ? { top: '34%', left: 20 }
+        : { top: '34%', right: 20 };
 
     return (
       <div
         key={p.id}
         style={{
           position: 'fixed',
-          zIndex: 18,
+          zIndex: 20,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -261,14 +264,14 @@ export function UnoTable({
           <motion.div
             initial={{ scale: 0.7, opacity: 0, y: 6 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            className="royale-panel font-mono"
+            className="brass-frame font-mono"
             style={{
-              padding: '5px 10px',
+              padding: '5px 12px',
               borderRadius: 999,
               fontSize: 11,
               color: '#FDE68A',
               borderColor: palette.hex,
-              maxWidth: 170,
+              maxWidth: 180,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis'
@@ -280,78 +283,104 @@ export function UnoTable({
 
         <motion.div
           animate={{
-            scale: isActive ? 1.06 : 1,
+            scale: isActive ? 1.07 : 1,
             boxShadow: isSpeaking
-              ? '0 0 26px rgba(16, 185, 129, 0.75)'
+              ? '0 0 28px rgba(16, 185, 129, 0.75)'
               : isActive
-              ? `0 0 24px ${activeSuit.hex}66`
+              ? `0 0 28px ${activeSuit.hex}66, 0 12px 28px rgba(0,0,0,0.65)`
               : p.cardCount === 1
-              ? '0 0 24px rgba(245, 158, 11, 0.7)'
-              : '0 8px 20px rgba(0,0,0,0.45)'
+              ? '0 0 26px rgba(229, 185, 92, 0.75)'
+              : '0 10px 26px rgba(0,0,0,0.6)'
           }}
-          className="royale-panel"
+          className="brass-frame"
           style={{
-            padding: '8px 14px',
-            borderRadius: 12,
+            padding: '7px 14px 7px 9px',
+            borderRadius: 999,
             borderColor: isSpeaking
               ? '#10B981'
               : isActive
               ? activeSuit.hex
               : p.cardCount === 1
-              ? '#F59E0B'
-              : 'var(--border-steel)',
-            minWidth: 138,
+              ? '#E5B95C'
+              : 'rgba(229, 185, 92, 0.22)',
+            minWidth: 164,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 10
           }}
         >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          {/* Avatar Crest + Active SVG Countdown Ring */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <div style={{ position: 'relative', width: 42, height: 42, display: 'grid', placeItems: 'center' }}>
+              <svg width="42" height="42" style={{ transform: 'rotate(-90deg)' }}>
+                <circle cx="21" cy="21" r={ringRadius} stroke="rgba(255,255,255,0.1)" strokeWidth="2.8" fill="rgba(6,9,13,0.85)" />
+                {isActive && (
+                  <circle
+                    cx="21"
+                    cy="21"
+                    r={ringRadius}
+                    stroke={matchState.turnTimerRemaining <= 6 ? '#FB7185' : activeSuit.hex}
+                    strokeWidth="3"
+                    fill="none"
+                    strokeDasharray={ringCirc}
+                    strokeDashoffset={ringDashOffset}
+                    strokeLinecap="round"
+                  />
+                )}
+              </svg>
               <span
+                className="font-crest"
                 style={{
-                  width: 9,
-                  height: 9,
-                  borderRadius: '50%',
-                  background: palette.hex
+                  position: 'absolute',
+                  fontSize: 15,
+                  fontWeight: 800,
+                  color: palette.hex
                 }}
-              />
-              <span className="font-display" style={{ fontSize: 13, fontWeight: 700, color: '#F8FAFC' }}>
-                {p.codename}
+              >
+                {p.codename.replace(/^BOT-/, '').slice(0, 1)}
               </span>
-              {isSpeaking && <Mic size={12} color="#10B981" />}
-              {p.silencedRounds > 0 && <VolumeX size={12} color="#E11D48" />}
             </div>
-            <div className="font-mono" style={{ fontSize: 9, color: '#94A3B8', marginTop: 2 }}>
-              LVL {p.level} {p.isBot ? '• AI' : '• LIVE'}
-              {p.calledUno && p.cardCount === 1 && (
-                <span style={{ color: '#F59E0B', fontWeight: 700 }}> • UNO!</span>
-              )}
+
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                <span className="font-display" style={{ fontSize: 13, fontWeight: 700, color: '#FAF8F2', letterSpacing: '0.04em' }}>
+                  {p.codename}
+                </span>
+                {isSpeaking && <Mic size={12} color="#10B981" />}
+                {p.silencedRounds > 0 && <VolumeX size={12} color="#E11D48" />}
+              </div>
+              <div className="font-mono" style={{ fontSize: 9.5, color: '#9CA3AF' }}>
+                LVL {p.level} {p.isBot ? '• AI' : '• LIVE'}
+                {p.calledUno && p.cardCount === 1 && (
+                  <span style={{ color: '#F6CE6E', fontWeight: 700 }}> • UNO!</span>
+                )}
+              </div>
             </div>
           </div>
 
+          {/* Crisp Poker Chip Card Counter */}
           <div
             className="font-display"
             style={{
-              minWidth: 30,
+              width: 30,
               height: 30,
-              borderRadius: 8,
-              background: p.cardCount <= 2 ? 'rgba(225, 29, 72, 0.25)' : '#080C10',
-              border: `1px solid ${p.cardCount <= 2 ? '#E11D48' : 'var(--border-steel)'}`,
+              borderRadius: '50%',
+              background: p.cardCount <= 2 ? 'rgba(190, 18, 60, 0.35)' : 'rgba(6, 9, 13, 0.85)',
+              border: `1.5px solid ${p.cardCount <= 2 ? '#FB7185' : 'rgba(229,185,92,0.45)'}`,
               display: 'grid',
               placeItems: 'center',
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: 700,
-              color: p.cardCount <= 2 ? '#FDA4AF' : '#F8FAFC'
+              color: p.cardCount <= 2 ? '#FDA4AF' : '#FDE68A'
             }}
           >
             {p.cardCount}
           </div>
         </motion.div>
 
-        {/* Mini fanned opponent card backs */}
-        <div style={{ display: 'flex', justifyContent: 'center', height: 42 }}>
+        {/* Mini fanned opponent card backs resting along the rail */}
+        <div style={{ display: 'flex', justifyContent: 'center', height: 46 }}>
           {Array.from({ length: fanBackCount }).map((_, idx) => {
             const offset = (idx - (fanBackCount - 1) / 2) * 14;
             const rot = (idx - (fanBackCount - 1) / 2) * 7;
@@ -374,12 +403,51 @@ export function UnoTable({
 
   return (
     <div
-      className={`felt-table-bg ${shaking ? 'animate-table-shake' : ''}`}
-      style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}
+      className={shaking ? 'animate-table-shake' : undefined}
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+        backgroundColor: '#040609'
+      }}
     >
+      {/* Overhead Sculpted Leather, Walnut & Emerald Felt Table Surface */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundImage: 'url(/art/table-surface.jpg)',
+          backgroundSize: 'min(1320px, 98vw) auto',
+          backgroundRepeat: 'no-repeat',
+          backgroundPosition: 'center 47%',
+          pointerEvents: 'none'
+        }}
+      />
+
+      {/* Dynamic Active-Seat Overhead Spotlight Cone */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: `radial-gradient(circle 340px at ${activeSeatCoords.xPct}% ${activeSeatCoords.yPct}%, ${activeSuit.hex}22 0%, transparent 72%)`,
+          transition: 'background 0.45s ease',
+          pointerEvents: 'none'
+        }}
+      />
+
+      {/* Edge Dark Vignette so HUD corners pop cleanly */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(4, 6, 9, 0.72) 100%)',
+          pointerEvents: 'none'
+        }}
+      />
+
       <TableParticles ref={particlesRef} accentHex={activeSuit.hex} />
 
-      {/* Action Missiles, Swap Arcs, Sword Duel & UNO Banners */}
       <ActionBurstOverlay
         event={matchState.lastEvent}
         players={matchState.players}
@@ -387,13 +455,13 @@ export function UnoTable({
         cardBack={matchState.rules.cardBack}
       />
 
-      {/* Top HUD Bar */}
+      {/* Top Floating Brass HUD */}
       <header
         style={{
           position: 'fixed',
           top: 12,
-          left: 16,
-          right: 16,
+          left: 18,
+          right: 18,
           zIndex: 35,
           display: 'flex',
           justifyContent: 'space-between',
@@ -402,37 +470,37 @@ export function UnoTable({
         }}
       >
         <div
-          className="royale-panel"
+          className="brass-frame"
           style={{
-            padding: '7px 14px',
-            borderRadius: 10,
+            padding: '7px 15px',
+            borderRadius: 999,
             display: 'flex',
             alignItems: 'center',
             gap: 10,
             pointerEvents: 'auto'
           }}
         >
-          <Crown size={16} color="#F59E0B" />
-          <span className="font-display" style={{ fontSize: 14, fontWeight: 700, letterSpacing: '0.08em' }}>
+          <Crown size={15} color="#F6CE6E" />
+          <span className="font-crest" style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.09em', color: '#FAF8F2' }}>
             {matchState.rules.deckMode === 'chaos' ? 'ROYALE CHAOS' : 'CLASSIC UNO'}
           </span>
           {matchState.roomCode && (
-            <span className="font-mono" style={{ fontSize: 11, color: '#34D399' }}>
-              • ROOM {matchState.roomCode}
+            <span className="font-mono" style={{ fontSize: 11, color: '#6EE7B7' }}>
+              • {matchState.roomCode}
             </span>
           )}
         </div>
 
-        {/* Turn Status + Countdown */}
+        {/* Turn Status Pill */}
         <div
-          className="royale-panel font-mono"
+          className="brass-frame font-mono"
           style={{
-            padding: '7px 14px',
-            borderRadius: 10,
+            padding: '7px 16px',
+            borderRadius: 999,
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            borderColor: isMyTurn ? '#F59E0B' : activeSuit.hex,
+            borderColor: isMyTurn ? '#F6CE6E' : activeSuit.hex,
             pointerEvents: 'auto'
           }}
         >
@@ -442,17 +510,17 @@ export function UnoTable({
               height: 10,
               borderRadius: '50%',
               background: activeSuit.hex,
-              boxShadow: `0 0 10px ${activeSuit.hex}`
+              boxShadow: `0 0 12px ${activeSuit.hex}`
             }}
           />
-          <span style={{ fontSize: 12, fontWeight: 700, color: isMyTurn ? '#FDE68A' : '#E2E8F0' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: isMyTurn ? '#FDE68A' : '#E5E7EB' }}>
             {isMyTurn ? 'YOUR TURN' : `${matchState.players[activeSeatId]?.codename ?? 'AGENT'} TURN`}
           </span>
           <span
             style={{
               fontSize: 12,
               fontWeight: 700,
-              color: matchState.turnTimerRemaining <= 6 ? '#FB7185' : '#94A3B8'
+              color: matchState.turnTimerRemaining <= 6 ? '#FB7185' : '#9CA3AF'
             }}
           >
             {Math.ceil(matchState.turnTimerRemaining)}s
@@ -463,48 +531,48 @@ export function UnoTable({
           <button
             type="button"
             onClick={onToggleMute}
-            className="royale-panel"
+            className="velvet-glass"
             title={muted ? 'Unmute SFX' : 'Mute SFX'}
             style={{
               width: 38,
               height: 38,
-              borderRadius: 10,
+              borderRadius: '50%',
               display: 'grid',
               placeItems: 'center',
               cursor: 'pointer',
-              color: muted ? '#FB7185' : '#34D399'
+              color: muted ? '#FB7185' : '#6EE7B7'
             }}
           >
-            {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
           <button
             type="button"
             onClick={onLeaveMatch}
-            className="royale-panel"
+            className="velvet-glass"
             title="Leave Match"
             style={{
               width: 38,
               height: 38,
-              borderRadius: 10,
+              borderRadius: '50%',
               display: 'grid',
               placeItems: 'center',
               cursor: 'pointer',
-              color: '#94A3B8'
+              color: '#9CA3AF'
             }}
           >
-            <LogOut size={17} />
+            <LogOut size={16} />
           </button>
         </div>
       </header>
 
-      {/* Opponent Seats */}
+      {/* Opponent Seats Around Table Rail */}
       {seatSlots.map((s) => renderOpponentSeat(s.id, s.slot))}
 
-      {/* Center Baize Arena: Rotating Direction Ring + Deck + Discard Pile */}
+      {/* Center Baize Arena: Etched Watermark + Active Suit Orbit + 3D Deck + Discard */}
       <div
         style={{
           position: 'fixed',
-          top: '47%',
+          top: '46%',
           left: '50%',
           transform: 'translate(-50%, -50%)',
           zIndex: 15,
@@ -514,26 +582,42 @@ export function UnoTable({
           gap: 14
         }}
       >
-        {/* Rotating Orbital Ring */}
-        <motion.div
-          animate={{ rotate: matchState.direction === 1 ? [0, 360] : [360, 0] }}
-          transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
+        {/* Subtle Gold Etched Baize Crest */}
+        <div
+          className="font-crest"
           style={{
             position: 'absolute',
-            width: 315,
-            height: 315,
+            fontSize: 48,
+            fontWeight: 800,
+            letterSpacing: '0.24em',
+            color: 'rgba(229, 185, 92, 0.06)',
+            pointerEvents: 'none',
+            whiteSpace: 'nowrap'
+          }}
+        >
+          ROYALE
+        </div>
+
+        {/* Active Color Halo Orbit */}
+        <motion.div
+          animate={{ rotate: matchState.direction === 1 ? [0, 360] : [360, 0] }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+          style={{
+            position: 'absolute',
+            width: 340,
+            height: 240,
             borderRadius: '50%',
-            border: `2px dashed ${activeSuit.hex}55`,
-            boxShadow: `0 0 60px ${activeSuit.hex}1F, inset 0 0 40px ${activeSuit.hex}18`,
+            border: `1.5px dashed ${activeSuit.hex}66`,
+            boxShadow: `0 0 65px ${activeSuit.hex}24, inset 0 0 42px ${activeSuit.hex}18`,
             pointerEvents: 'none',
             top: '50%',
             left: '50%',
-            marginTop: -157.5,
-            marginLeft: -157.5
+            marginTop: -120,
+            marginLeft: -170
           }}
         />
 
-        {/* Active Stack Penalty Danger Counter */}
+        {/* Incoming Stack Penalty Warning Pill */}
         {matchState.pendingDrawCount > 0 && (
           <motion.div
             animate={{ scale: [1, 1.07, 1] }}
@@ -555,10 +639,33 @@ export function UnoTable({
           </motion.div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 28, position: 'relative' }}>
-          {/* Draw Deck */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 32, position: 'relative' }}>
+          {/* 3D Layered Physical Draw Deck */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             <div style={{ position: 'relative' }}>
+              {/* Physical thickness layers beneath top draw card */}
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  transform: 'translate(-5px, 6px)',
+                  borderRadius: 11,
+                  background: '#CFC8B8',
+                  border: '1px solid #090D12',
+                  opacity: 0.72
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  transform: 'translate(-2.5px, 3px)',
+                  borderRadius: 11,
+                  background: '#E5DFD2',
+                  border: '1px solid #090D12',
+                  opacity: 0.9
+                }}
+              />
               <UnoCard
                 faceDown
                 cardBack={matchState.rules.cardBack}
@@ -573,21 +680,23 @@ export function UnoTable({
                 }
               />
               {isMyTurn && !matchState.lastDrawnPlayableCardId && (
-                <div
+                <motion.div
+                  animate={{ y: [0, -2, 0] }}
+                  transition={{ duration: 1.4, repeat: Infinity }}
                   className="font-mono"
                   style={{
                     position: 'absolute',
-                    bottom: -10,
+                    bottom: -11,
                     left: '50%',
                     transform: 'translateX(-50%)',
-                    padding: '3px 9px',
+                    padding: '3px 10px',
                     borderRadius: 999,
-                    background: matchState.pendingDrawCount > 0 ? '#E11D48' : '#10B981',
-                    color: matchState.pendingDrawCount > 0 ? '#FFF' : '#051B14',
+                    background: matchState.pendingDrawCount > 0 ? '#E11D48' : '#E5B95C',
+                    color: matchState.pendingDrawCount > 0 ? '#FFF' : '#090D12',
                     fontSize: 10,
                     fontWeight: 700,
                     whiteSpace: 'nowrap',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
+                    boxShadow: '0 4px 14px rgba(0,0,0,0.65)'
                   }}
                 >
                   {matchState.pendingDrawCount > 0
@@ -595,39 +704,49 @@ export function UnoTable({
                     : playableIds.size === 0
                     ? 'DRAW CARD'
                     : 'DRAW'}
-                </div>
+                </motion.div>
               )}
             </div>
-            <span className="font-mono" style={{ fontSize: 10, color: '#94A3B8', marginTop: 4 }}>
+            <span className="font-mono" style={{ fontSize: 10, color: '#D1D5DB', marginTop: 6, textShadow: '0 1px 4px #000' }}>
               DECK ({matchState.drawPile.length})
             </span>
           </div>
 
-          {/* Direction Badge */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+          {/* Direction Compass & Active Suit Orb */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
             <motion.div
               animate={{ scaleX: matchState.direction }}
-              transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 20 }}
               style={{
-                width: 38,
-                height: 38,
+                width: 42,
+                height: 42,
                 borderRadius: '50%',
-                background: '#080C10CC',
-                border: `1.5px solid ${activeSuit.hex}`,
+                background: 'rgba(6, 9, 13, 0.88)',
+                border: `2px solid ${activeSuit.hex}`,
+                boxShadow: `0 0 18px ${activeSuit.hex}66`,
                 display: 'grid',
                 placeItems: 'center',
                 color: activeSuit.rimHex
               }}
             >
-              <RefreshCw size={17} />
+              <RefreshCw size={18} />
             </motion.div>
-            <span className="font-mono" style={{ fontSize: 9, color: activeSuit.rimHex, fontWeight: 700 }}>
+            <span
+              className="font-mono"
+              style={{
+                fontSize: 9.5,
+                color: activeSuit.rimHex,
+                fontWeight: 700,
+                letterSpacing: '0.12em',
+                textShadow: '0 1px 4px #000'
+              }}
+            >
               {activeSuit.name}
             </span>
           </div>
 
           {/* Discard Pile */}
-          <div style={{ position: 'relative', width: 102, height: 150 }}>
+          <div style={{ position: 'relative', width: 108, height: 156 }}>
             <AnimatePresence>
               {recentDiscard.map((card, idx) => (
                 <div
@@ -638,29 +757,25 @@ export function UnoTable({
                     zIndex: idx + 1
                   }}
                 >
-                  <UnoCard
-                    card={card}
-                    size="lg"
-                    tiltDeg={(idx - 1) * 5 - 3}
-                  />
+                  <UnoCard card={card} size="lg" tiltDeg={(idx - 1) * 6 - 3} />
                 </div>
               ))}
             </AnimatePresence>
           </div>
         </div>
 
-        {/* Keep & Pass prompt after drawing 1 playable card */}
+        {/* Keep & Pass prompt after drawing a playable card */}
         {isMyTurn && matchState.lastDrawnPlayableCardId && (
           <motion.button
             initial={{ scale: 0.85, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             type="button"
             onClick={() => onAction({ type: 'pass_turn', playerId: localId })}
-            className="royale-panel font-display"
+            className="brass-frame font-display"
             style={{
               padding: '7px 16px',
               borderRadius: 999,
-              borderColor: '#F59E0B',
+              borderColor: '#E5B95C',
               color: '#FDE68A',
               fontSize: 12,
               fontWeight: 700,
@@ -672,21 +787,21 @@ export function UnoTable({
         )}
       </div>
 
-      {/* Center Last Event Ticker */}
+      {/* Live Action Log Ticker Resting Inside Lower Felt */}
       {matchState.lastEvent && (
         <div
           className="font-mono"
           style={{
             position: 'fixed',
-            top: '67%',
+            top: '65%',
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 14,
-            padding: '4px 12px',
+            padding: '4px 14px',
             borderRadius: 999,
-            background: 'rgba(8, 12, 16, 0.78)',
-            border: '1px solid var(--border-steel)',
-            color: '#CBD5E1',
+            background: 'rgba(6, 9, 13, 0.78)',
+            border: '1px solid rgba(229, 185, 92, 0.2)',
+            color: '#E5E7EB',
             fontSize: 11,
             whiteSpace: 'nowrap',
             maxWidth: '90vw',
@@ -703,7 +818,7 @@ export function UnoTable({
         style={{
           position: 'fixed',
           bottom: 18,
-          right: 18,
+          right: 20,
           zIndex: 42,
           display: 'flex',
           flexDirection: 'column',
@@ -723,7 +838,7 @@ export function UnoTable({
             className="btn-crimson font-display"
             style={{
               padding: '12px 18px',
-              borderRadius: 12,
+              borderRadius: 999,
               fontSize: 15,
               fontWeight: 700,
               cursor: 'pointer',
@@ -748,22 +863,22 @@ export function UnoTable({
             unoSound.unlock();
             onAction({ type: 'call_uno', playerId: localId });
           }}
-          className={canCallUno ? 'btn-gold font-display' : 'royale-panel font-display'}
+          className={canCallUno ? 'btn-gold font-crest' : 'velvet-glass font-crest'}
           style={{
-            padding: '13px 22px',
-            borderRadius: 14,
-            fontSize: 18,
-            fontWeight: 700,
-            letterSpacing: '0.08em',
+            padding: '13px 24px',
+            borderRadius: 999,
+            fontSize: 17,
+            fontWeight: 800,
+            letterSpacing: '0.1em',
             cursor: canCallUno ? 'pointer' : 'default',
-            opacity: canCallUno ? 1 : 0.42,
-            color: canCallUno ? '#090D12' : '#94A3B8',
+            opacity: canCallUno ? 1 : 0.45,
+            color: canCallUno ? '#090D12' : '#9CA3AF',
             display: 'flex',
             alignItems: 'center',
             gap: 7
           }}
         >
-          <Sparkles size={18} />
+          <Sparkles size={17} />
           UNO!
         </motion.button>
       </div>
@@ -772,21 +887,21 @@ export function UnoTable({
       <div
         style={{
           position: 'fixed',
-          bottom: 14,
+          bottom: 12,
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 30,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 6,
-          maxWidth: 'calc(100vw - 260px)'
+          gap: 5,
+          maxWidth: 'calc(100vw - 270px)'
         }}
       >
         {latestBubbles[localId] && (
           <div
-            className="royale-panel font-mono"
-            style={{ padding: '4px 10px', borderRadius: 999, fontSize: 11, color: '#34D399' }}
+            className="brass-frame font-mono"
+            style={{ padding: '4px 12px', borderRadius: 999, fontSize: 11, color: '#6EE7B7' }}
           >
             {latestBubbles[localId]}
           </div>
@@ -798,22 +913,22 @@ export function UnoTable({
             justifyContent: 'center',
             alignItems: 'flex-end',
             overflowX: 'auto',
-            padding: '22px 18px 6px',
+            padding: '28px 20px 6px',
             maxWidth: '100%'
           }}
         >
           {localPlayer.hand.map((card, idx) => {
-            const total = localPlayer.hand.length;
-            const centerOffset = idx - (total - 1) / 2;
-            const tilt = total > 1 ? centerOffset * Math.min(3.5, 22 / total) : 0;
-            const overlap = total > 9 ? -34 : total > 6 ? -24 : -14;
+            const count = localPlayer.hand.length;
+            const centerOffset = idx - (count - 1) / 2;
+            const angle = count > 1 ? centerOffset * Math.min(3.4, 22 / count) : 0;
+            const overlap = count > 9 ? -34 : count > 6 ? -24 : -14;
             const playable = playableIds.has(card.id);
             return (
               <div
                 key={card.id}
                 style={{
                   marginLeft: idx === 0 ? 0 : overlap,
-                  transform: `translateY(${Math.abs(centerOffset) * 2.2}px)`,
+                  transform: `translateY(${Math.abs(centerOffset) * 2.4}px)`,
                   zIndex: idx + 1
                 }}
               >
@@ -822,7 +937,7 @@ export function UnoTable({
                   size="md"
                   playable={playable}
                   dimmed={isMyTurn && !playable}
-                  tiltDeg={tilt}
+                  tiltDeg={angle}
                   onClick={() => handleCardClick(card)}
                 />
               </div>
@@ -830,24 +945,25 @@ export function UnoTable({
           })}
         </div>
 
-        <div className="font-mono" style={{ fontSize: 10, color: '#94A3B8', display: 'flex', gap: 10 }}>
-          <span style={{ color: SUIT_PALETTES[localPlayer.avatarColor]?.hex ?? '#F59E0B', fontWeight: 700 }}>
+        <div className="font-mono" style={{ fontSize: 10, color: '#9CA3AF', display: 'flex', gap: 10 }}>
+          <span style={{ color: SUIT_PALETTES[localPlayer.avatarColor]?.hex ?? '#E5B95C', fontWeight: 700 }}>
             {localPlayer.codename} (LVL {localPlayer.level})
           </span>
           <span>• {localPlayer.hand.length} CARDS</span>
           {speakingIds.includes(localId) && <span style={{ color: '#10B981' }}>• MIC LIVE</span>}
-          {localPlayer.silencedRounds > 0 && <span style={{ color: '#E11D48' }}>• SILENCED</span>}
+          {localPlayer.silencedRounds > 0 && <span style={{ color: '#FB7185' }}>• SILENCED</span>}
         </div>
       </div>
 
-      {/* Wild Color & Target Picker Modal */}
+      {/* Wild Color / Target Seat Picker Modal */}
       {pendingCard && (
         <div
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 60,
-            background: 'rgba(6, 9, 13, 0.8)',
+            background: 'rgba(4, 6, 9, 0.84)',
+            backdropFilter: 'blur(8px)',
             display: 'grid',
             placeItems: 'center',
             padding: 16
@@ -856,40 +972,84 @@ export function UnoTable({
           <motion.div
             initial={{ scale: 0.82, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="royale-panel"
+            className="brass-frame"
             style={{
               width: '100%',
               maxWidth: 400,
-              borderRadius: 16,
-              padding: 22,
+              borderRadius: 18,
+              padding: 24,
               textAlign: 'center',
-              borderColor: '#F59E0B'
+              borderColor: '#E5B95C'
             }}
           >
-            {!pendingColor ? (
+            {pendingColor ? (
               <>
-                <div className="font-display" style={{ fontSize: 20, fontWeight: 700, marginBottom: 14 }}>
-                  SELECT ACTIVE SUIT COLOR
+                <div className="font-crest" style={{ fontSize: 20, fontWeight: 800, marginBottom: 14, color: '#F6CE6E' }}>
+                  CHOOSE TARGET AGENT
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {opponents.map((id) => {
+                    const target = matchState.players[id];
+                    if (!target) return null;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          onAction({
+                            type: 'play_card',
+                            playerId: localId,
+                            cardId: pendingCard.id,
+                            chosenColor: pendingColor,
+                            targetPlayerId: target.id
+                          });
+                          setPendingCard(null);
+                          setPendingColor(null);
+                        }}
+                        className="velvet-glass font-display"
+                        style={{
+                          padding: '12px 16px',
+                          borderRadius: 12,
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          color: '#FAF8F2',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <span style={{ fontWeight: 700 }}>{target.codename}</span>
+                        <span className="font-mono" style={{ fontSize: 12, color: '#F6CE6E' }}>
+                          {target.cardCount} CARDS
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="font-crest" style={{ fontSize: 20, fontWeight: 800, marginBottom: 16, color: '#F6CE6E' }}>
+                  SELECT ACTIVE SUIT
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  {SUIT_LIST.map((suit) => {
-                    const meta = UNO_SUIT_META[suit];
+                  {SUIT_LIST.map((col) => {
+                    const meta = UNO_SUIT_META[col];
                     const needsTarget =
                       isTargetCard(pendingCard.value) ||
                       (matchState.rules.sevenZeroSwap && pendingCard.value === '7');
                     return (
                       <button
-                        key={suit}
+                        key={col}
                         type="button"
                         onClick={() => {
                           if (needsTarget && opponents.length > 1) {
-                            setPendingColor(suit);
+                            setPendingColor(col);
                           } else {
                             onAction({
                               type: 'play_card',
                               playerId: localId,
                               cardId: pendingCard.id,
-                              chosenColor: suit,
+                              chosenColor: col,
                               targetPlayerId: needsTarget ? opponents[0] : undefined
                             });
                             setPendingCard(null);
@@ -914,50 +1074,6 @@ export function UnoTable({
                   })}
                 </div>
               </>
-            ) : (
-              <>
-                <div className="font-display" style={{ fontSize: 20, fontWeight: 700, marginBottom: 12 }}>
-                  CHOOSE TARGET AGENT
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {opponents.map((oppId) => {
-                    const opp = matchState.players[oppId];
-                    if (!opp) return null;
-                    return (
-                      <button
-                        key={opp.id}
-                        type="button"
-                        onClick={() => {
-                          onAction({
-                            type: 'play_card',
-                            playerId: localId,
-                            cardId: pendingCard.id,
-                            chosenColor: pendingColor,
-                            targetPlayerId: opp.id
-                          });
-                          setPendingCard(null);
-                          setPendingColor(null);
-                        }}
-                        className="royale-panel font-display"
-                        style={{
-                          padding: '12px 14px',
-                          borderRadius: 10,
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          color: '#F8FAFC',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <span style={{ fontWeight: 700 }}>{opp.codename}</span>
-                        <span className="font-mono" style={{ fontSize: 12, color: '#F59E0B' }}>
-                          {opp.cardCount} CARDS
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
             )}
 
             <button
@@ -968,10 +1084,10 @@ export function UnoTable({
               }}
               className="font-mono"
               style={{
-                marginTop: 14,
+                marginTop: 16,
                 background: 'transparent',
                 border: 'none',
-                color: '#94A3B8',
+                color: '#9CA3AF',
                 fontSize: 12,
                 cursor: 'pointer'
               }}
@@ -982,7 +1098,7 @@ export function UnoTable({
         </div>
       )}
 
-      {/* Table Text Chat + WebRTC Live Voice Dock */}
+      {/* Voice + Chat Dock */}
       <TableCommsBar
         messages={chatMessages}
         isMultiplayer={matchState.mode === 'squad'}
