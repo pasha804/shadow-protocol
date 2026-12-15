@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'motion/react';
 import type { CardBackStyle, UnoCard as UnoCardModel } from '../../types/uno';
 
@@ -7,8 +8,10 @@ interface UnoCardProps {
   cardBack?: CardBackStyle;
   size?: 'xs' | 'sm' | 'md' | 'lg';
   playable?: boolean;
+  interactive?: boolean;
   dimmed?: boolean;
   selected?: boolean;
+  invalidShake?: boolean;
   tiltDeg?: number;
   layoutId?: string;
   onClick?: () => void;
@@ -247,14 +250,16 @@ function renderCenterIllustration(card: UnoCardModel, centerPx: number, inkColor
   );
 }
 
-export function UnoCard({
+export const UnoCard = memo(function UnoCard({
   card,
   faceDown = false,
   cardBack = 'gold',
   size = 'md',
   playable = false,
+  interactive = false,
   dimmed = false,
   selected = false,
+  invalidShake = false,
   tiltDeg = 0,
   layoutId,
   onClick
@@ -349,37 +354,44 @@ export function UnoCard({
     ? `linear-gradient(155deg, ${grad.top} 0%, ${grad.base} 52%, ${grad.bot} 100%)`
     : 'linear-gradient(155deg, #1F2937 0%, #0F172A 55%, #070A0F 100%)';
 
+  const canHoverLift = (playable || interactive) && Boolean(onClick);
   return (
     <motion.button
       type="button"
       layoutId={layoutId}
       disabled={!onClick}
       onClick={onClick}
-      whileHover={playable && onClick ? { y: -22, scale: 1.09, rotate: 0, zIndex: 40 } : undefined}
-      whileTap={playable && onClick ? { scale: 0.96 } : undefined}
-      initial={{ scale: 0.84, opacity: 0 }}
+      className={invalidShake ? 'animate-invalid-shake' : undefined}
+      whileHover={canHoverLift ? { y: -20, scale: 1.08, rotate: 0, zIndex: 40 } : undefined}
+      whileTap={canHoverLift ? { scale: 0.96 } : undefined}
+      initial={{ scale: 0.86, opacity: 0 }}
       animate={{
         scale: selected ? 1.09 : 1,
         opacity: 1,
         rotate: tiltDeg,
         y: selected ? -18 : playable && onClick ? -6 : 0
       }}
-      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+      transition={{ type: 'spring', stiffness: 420, damping: 26 }}
       style={{
         width: dim.w,
         height: dim.h,
         borderRadius: 12,
         background: '#FAF8F2',
         padding: 3.5,
-        border: playable ? '2px solid #FDE68A' : '1px solid #090D12',
+        border: invalidShake
+          ? '2px solid #FB7185'
+          : playable
+          ? '2px solid #FDE68A'
+          : '1px solid #090D12',
         filter: dimmed ? 'brightness(0.66) saturate(0.75)' : undefined,
         boxShadow: playable
-          ? '0 14px 28px rgba(0,0,0,0.62), 0 0 18px rgba(253, 230, 138, 0.52)'
-          : '0 8px 18px rgba(0, 0, 0, 0.52)',
-        cursor: playable && onClick ? 'pointer' : 'default',
+          ? '0 12px 24px rgba(0,0,0,0.58), 0 0 14px rgba(253, 230, 138, 0.48)'
+          : '0 8px 16px rgba(0, 0, 0, 0.5)',
+        cursor: canHoverLift ? 'pointer' : 'default',
         position: 'relative',
         flexShrink: 0,
-        textAlign: 'left'
+        textAlign: 'left',
+        willChange: 'transform'
       }}
     >
       <div
@@ -485,4 +497,4 @@ export function UnoCard({
       </div>
     </motion.button>
   );
-}
+});

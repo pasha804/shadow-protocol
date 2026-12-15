@@ -6,6 +6,7 @@ export interface PresencePeer {
   id: string;
   codename: string;
   color: SuitColor;
+  avatarUrl?: string;
   level: number;
   rankTitle: string;
   joinedAt: number;

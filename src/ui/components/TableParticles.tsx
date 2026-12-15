@@ -24,22 +24,23 @@ export const TableParticles = forwardRef<TableParticlesHandle, { accentHex: stri
     accentRef.current = accentHex;
 
     useImperativeHandle(ref, () => ({
-      burst(normX: number, normY: number, colorHex: string, count = 24) {
+      burst(normX: number, normY: number, colorHex: string, count = 18) {
         const canvas = canvasRef.current;
         if (!canvas) return;
         const cx = normX * canvas.width;
         const cy = normY * canvas.height;
-        for (let i = 0; i < count; i++) {
+        const capped = Math.min(28, count);
+        for (let i = 0; i < capped; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 1.6 + Math.random() * 5.8;
+          const speed = 1.8 + Math.random() * 5.2;
           particlesRef.current.push({
             x: cx,
             y: cy,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed - 1.2,
-            radius: 2 + Math.random() * 4.2,
+            radius: 2 + Math.random() * 3.8,
             alpha: 0.95,
-            decay: 0.016 + Math.random() * 0.02,
+            decay: 0.024 + Math.random() * 0.02,
             color: i % 4 === 0 ? '#FDE68A' : colorHex,
             ambient: false
           });
@@ -60,36 +61,44 @@ export const TableParticles = forwardRef<TableParticlesHandle, { accentHex: stri
       resize();
       window.addEventListener('resize', resize);
 
-      // Seed ambient floating table embers
-      particlesRef.current = Array.from({ length: 24 }, () => ({
+      // Lean ambient gold embers (12 particles for ultra-smooth 60+ FPS)
+      particlesRef.current = Array.from({ length: 12 }, () => ({
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
         vx: (Math.random() - 0.5) * 0.35,
-        vy: -0.25 - Math.random() * 0.4,
-        radius: 1.2 + Math.random() * 2.2,
-        alpha: 0.15 + Math.random() * 0.25,
+        vy: -0.22 - Math.random() * 0.35,
+        radius: 1.2 + Math.random() * 1.9,
+        alpha: 0.14 + Math.random() * 0.22,
         decay: 0,
-        color: '#F59E0B',
+        color: '#E5B95C',
         ambient: true
       }));
 
       let raf = 0;
-      const tick = () => {
+      let lastFrame = 0;
+      const tick = (now: number) => {
+        raf = requestAnimationFrame(tick);
+        if (document.hidden) return;
+        const hasBurst = particlesRef.current.length > 12;
+        const minInterval = hasBurst ? 16 : 33; // 60fps on burst, 30fps on idle dust
+        if (now - lastFrame < minInterval) return;
+        lastFrame = now;
+
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         const nextList: Particle[] = [];
         for (const p of particlesRef.current) {
           p.x += p.vx;
           p.y += p.vy;
           if (!p.ambient) {
-            p.vy += 0.09;
-            p.vx *= 0.985;
+            p.vy += 0.11;
+            p.vx *= 0.98;
             p.alpha -= p.decay;
-            if (p.alpha <= 0.02) continue;
+            if (p.alpha <= 0.03) continue;
           } else {
-            if (p.y < -12) p.y = canvas.height + 12;
-            if (p.x < -12) p.x = canvas.width + 12;
-            if (p.x > canvas.width + 12) p.x = -12;
-            p.color = Math.random() < 0.02 ? accentRef.current : p.color;
+            if (p.y < -10) p.y = canvas.height + 10;
+            if (p.x < -10) p.x = canvas.width + 10;
+            if (p.x > canvas.width + 10) p.x = -10;
+            if (Math.random() < 0.015) p.color = accentRef.current;
           }
           ctx.globalAlpha = p.alpha;
           ctx.fillStyle = p.color;
@@ -100,7 +109,6 @@ export const TableParticles = forwardRef<TableParticlesHandle, { accentHex: stri
         }
         ctx.globalAlpha = 1;
         particlesRef.current = nextList;
-        raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
 
@@ -117,7 +125,8 @@ export const TableParticles = forwardRef<TableParticlesHandle, { accentHex: stri
           position: 'fixed',
           inset: 0,
           pointerEvents: 'none',
-          zIndex: 6
+          zIndex: 6,
+          willChange: 'contents'
         }}
       />
     );

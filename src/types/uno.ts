@@ -63,6 +63,7 @@ export interface UnoPlayerState {
   id: string;
   codename: string;
   avatarColor: SuitColor;
+  avatarUrl?: string;
   level: number;
   rankTitle: string;
   isBot: boolean;
@@ -155,6 +156,8 @@ export interface PlayerProfile {
   codename: string;
   suitColor: SuitColor;
   cardBack: CardBackStyle;
+  avatarUrl?: string;
+  hintsDisabled?: boolean;
   xp: number;
   matchesPlayed: number;
   wins: number;

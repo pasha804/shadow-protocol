@@ -12,7 +12,8 @@ import {
   VolumeX
 } from 'lucide-react';
 import { unoSound } from '../../audio/unoSound';
-import { canPlayCard, isTargetCard } from '../../engine/unoRules';
+import { canPlayCard, isTargetCard, shouldShowPlayableHints } from '../../engine/unoRules';
+import type { WorldChatMessage } from '../../network/worldChat';
 import {
   SUIT_PALETTES,
   UNO_SUIT_META,
@@ -23,6 +24,7 @@ import {
   type UnoPlayerState
 } from '../../types/uno';
 import { ActionBurstOverlay, type SeatScreenPoint } from './ActionBurstOverlay';
+import { AgentAvatar } from './ProfileModal';
 import { TableCommsBar, type TableChatMessage } from './TableCommsBar';
 import { TableParticles, type TableParticlesHandle } from './TableParticles';
 import { UnoCard } from './UnoCard';
@@ -31,7 +33,10 @@ interface UnoTableProps {
   matchState: UnoMatchState;
   localId: string;
   muted: boolean;
+  hintsDisabled?: boolean;
   chatMessages: TableChatMessage[];
+  worldMessages: WorldChatMessage[];
+  onlineCount: number;
   speakingIds: string[];
   voiceJoined: boolean;
   micMuted: boolean;
@@ -45,6 +50,7 @@ interface UnoTableProps {
   onToggleMic: () => void;
   onToggleDeafen: () => void;
   onSendChat: (text: string) => void;
+  onSendWorldChat: (text: string) => void;
 }
 
 const SUIT_LIST: ActiveSuitColor[] = ['red', 'blue', 'green', 'yellow'];
@@ -53,7 +59,10 @@ export function UnoTable({
   matchState,
   localId,
   muted,
+  hintsDisabled,
   chatMessages,
+  worldMessages,
+  onlineCount,
   speakingIds,
   voiceJoined,
   micMuted,
@@ -66,12 +75,15 @@ export function UnoTable({
   onLeaveVoice,
   onToggleMic,
   onToggleDeafen,
-  onSendChat
+  onSendChat,
+  onSendWorldChat
 }: UnoTableProps) {
   const particlesRef = useRef<TableParticlesHandle | null>(null);
   const [shaking, setShaking] = useState(false);
   const [pendingCard, setPendingCard] = useState<UnoCardModel | null>(null);
   const [pendingColor, setPendingColor] = useState<ActiveSuitColor | null>(null);
+  const [invalidCardId, setInvalidCardId] = useState<string | null>(null);
+  const [invalidNotice, setInvalidNotice] = useState<string | null>(null);
   const lastSeqPlayedRef = useRef<number>(1);
 
   const localPlayer = matchState.players[localId];
@@ -189,13 +201,29 @@ export function UnoTable({
 
   if (!localPlayer) return null;
 
+  const showHints = shouldShowPlayableHints(localPlayer.level, hintsDisabled);
   const playableIds = new Set(
     isMyTurn ? localPlayer.hand.filter((c) => canPlayCard(matchState, c)).map((c) => c.id) : []
   );
 
   const handleCardClick = (card: UnoCardModel) => {
-    if (!isMyTurn || !playableIds.has(card.id)) return;
+    if (!isMyTurn) return;
     unoSound.unlock();
+
+    if (!playableIds.has(card.id)) {
+      if (!showHints) {
+        unoSound.playSkipBuzz();
+        setInvalidCardId(card.id);
+        setInvalidNotice(
+          matchState.pendingDrawCount > 0
+            ? `Stack a Draw card or tap DECK to absorb +${matchState.pendingDrawCount}!`
+            : `Card must match ${activeSuit.name} or top value!`
+        );
+        window.setTimeout(() => setInvalidCardId((prev) => (prev === card.id ? null : prev)), 460);
+        window.setTimeout(() => setInvalidNotice(null), 1900);
+      }
+      return;
+    }
 
     const needsColor = card.color === 'wild';
     const needsTarget =
@@ -282,20 +310,19 @@ export function UnoTable({
         )}
 
         <motion.div
-          animate={{
-            scale: isActive ? 1.07 : 1,
-            boxShadow: isSpeaking
-              ? '0 0 28px rgba(16, 185, 129, 0.75)'
-              : isActive
-              ? `0 0 28px ${activeSuit.hex}66, 0 12px 28px rgba(0,0,0,0.65)`
-              : p.cardCount === 1
-              ? '0 0 26px rgba(229, 185, 92, 0.75)'
-              : '0 10px 26px rgba(0,0,0,0.6)'
-          }}
+          animate={{ scale: isActive ? 1.05 : 1 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 28 }}
           className="brass-frame"
           style={{
             padding: '7px 14px 7px 9px',
             borderRadius: 999,
+            boxShadow: isSpeaking
+              ? '0 0 22px rgba(16, 185, 129, 0.7)'
+              : isActive
+              ? `0 0 22px ${activeSuit.hex}55, 0 10px 24px rgba(0,0,0,0.6)`
+              : p.cardCount === 1
+              ? '0 0 20px rgba(229, 185, 92, 0.65)'
+              : '0 8px 20px rgba(0,0,0,0.55)',
             borderColor: isSpeaking
               ? '#10B981'
               : isActive
@@ -329,17 +356,14 @@ export function UnoTable({
                   />
                 )}
               </svg>
-              <span
-                className="font-crest"
-                style={{
-                  position: 'absolute',
-                  fontSize: 15,
-                  fontWeight: 800,
-                  color: palette.hex
-                }}
-              >
-                {p.codename.replace(/^BOT-/, '').slice(0, 1)}
-              </span>
+              <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
+                <AgentAvatar
+                  avatarUrl={p.avatarUrl}
+                  codename={p.codename}
+                  colorHex={palette.hex}
+                  size={30}
+                />
+              </div>
             </div>
 
             <div>
@@ -489,6 +513,19 @@ export function UnoTable({
               • {matchState.roomCode}
             </span>
           )}
+          <span
+            className="font-mono"
+            style={{
+              fontSize: 9.5,
+              padding: '2px 7px',
+              borderRadius: 999,
+              background: showHints ? 'rgba(16,185,129,0.16)' : 'rgba(229,185,92,0.16)',
+              color: showHints ? '#6EE7B7' : '#F6CE6E',
+              border: `1px solid ${showHints ? 'rgba(16,185,129,0.35)' : 'rgba(229,185,92,0.35)'}`
+            }}
+          >
+            {showHints ? 'GUIDED LVL 1-2' : 'PRO • NO HINTS'}
+          </span>
         </div>
 
         {/* Turn Status Pill */}
@@ -598,22 +635,21 @@ export function UnoTable({
           ROYALE
         </div>
 
-        {/* Active Color Halo Orbit */}
-        <motion.div
-          animate={{ rotate: matchState.direction === 1 ? [0, 360] : [360, 0] }}
-          transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+        {/* Active Color Halo Orbit (pure CSS GPU transform) */}
+        <div
+          className={matchState.direction === 1 ? 'animate-orbit-cw' : 'animate-orbit-ccw'}
           style={{
             position: 'absolute',
-            width: 340,
-            height: 240,
+            width: 332,
+            height: 234,
             borderRadius: '50%',
             border: `1.5px dashed ${activeSuit.hex}66`,
-            boxShadow: `0 0 65px ${activeSuit.hex}24, inset 0 0 42px ${activeSuit.hex}18`,
+            boxShadow: `0 0 28px ${activeSuit.hex}20`,
             pointerEvents: 'none',
             top: '50%',
             left: '50%',
-            marginTop: -120,
-            marginLeft: -170
+            marginTop: -117,
+            marginLeft: -166
           }}
         />
 
@@ -788,7 +824,7 @@ export function UnoTable({
       </div>
 
       {/* Live Action Log Ticker Resting Inside Lower Felt */}
-      {matchState.lastEvent && (
+      {(invalidNotice || matchState.lastEvent) && (
         <div
           className="font-mono"
           style={{
@@ -799,9 +835,9 @@ export function UnoTable({
             zIndex: 14,
             padding: '4px 14px',
             borderRadius: 999,
-            background: 'rgba(6, 9, 13, 0.78)',
-            border: '1px solid rgba(229, 185, 92, 0.2)',
-            color: '#E5E7EB',
+            background: invalidNotice ? 'rgba(190, 18, 60, 0.88)' : 'rgba(6, 9, 13, 0.78)',
+            border: `1px solid ${invalidNotice ? '#FB7185' : 'rgba(229, 185, 92, 0.2)'}`,
+            color: invalidNotice ? '#FFE4E6' : '#E5E7EB',
             fontSize: 11,
             whiteSpace: 'nowrap',
             maxWidth: '90vw',
@@ -809,7 +845,7 @@ export function UnoTable({
             textOverflow: 'ellipsis'
           }}
         >
-          {matchState.lastEvent.message}
+          {invalidNotice ?? matchState.lastEvent?.message}
         </div>
       )}
 
@@ -935,8 +971,10 @@ export function UnoTable({
                 <UnoCard
                   card={card}
                   size="md"
-                  playable={playable}
-                  dimmed={isMyTurn && !playable}
+                  playable={showHints ? playable : false}
+                  interactive={isMyTurn}
+                  dimmed={showHints && isMyTurn && !playable}
+                  invalidShake={invalidCardId === card.id}
                   tiltDeg={angle}
                   onClick={() => handleCardClick(card)}
                 />
@@ -945,7 +983,13 @@ export function UnoTable({
           })}
         </div>
 
-        <div className="font-mono" style={{ fontSize: 10, color: '#9CA3AF', display: 'flex', gap: 10 }}>
+        <div className="font-mono" style={{ fontSize: 10, color: '#9CA3AF', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <AgentAvatar
+            avatarUrl={localPlayer.avatarUrl}
+            codename={localPlayer.codename}
+            colorHex={SUIT_PALETTES[localPlayer.avatarColor]?.hex ?? '#E5B95C'}
+            size={22}
+          />
           <span style={{ color: SUIT_PALETTES[localPlayer.avatarColor]?.hex ?? '#E5B95C', fontWeight: 700 }}>
             {localPlayer.codename} (LVL {localPlayer.level})
           </span>
@@ -962,8 +1006,7 @@ export function UnoTable({
             position: 'fixed',
             inset: 0,
             zIndex: 60,
-            background: 'rgba(4, 6, 9, 0.84)',
-            backdropFilter: 'blur(8px)',
+            background: 'rgba(4, 6, 9, 0.88)',
             display: 'grid',
             placeItems: 'center',
             padding: 16
@@ -1098,9 +1141,11 @@ export function UnoTable({
         </div>
       )}
 
-      {/* Voice + Chat Dock */}
+      {/* Voice + Table/World Chat Dock */}
       <TableCommsBar
         messages={chatMessages}
+        worldMessages={worldMessages}
+        onlineCount={onlineCount}
         isMultiplayer={matchState.mode === 'squad'}
         isSilenced={localPlayer.silencedRounds > 0}
         voiceJoined={voiceJoined}
@@ -1112,6 +1157,7 @@ export function UnoTable({
         onToggleMic={onToggleMic}
         onToggleDeafen={onToggleDeafen}
         onSendChat={onSendChat}
+        onSendWorldChat={onSendWorldChat}
       />
     </div>
   );

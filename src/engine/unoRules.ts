@@ -22,6 +22,18 @@ export const DEFAULT_HOUSE_RULES: HouseRules = {
   cardBack: 'gold'
 };
 
+/** Beginner playable-card hints are active ONLY at Levels 1-2 (unless manually turned off). */
+export function shouldShowPlayableHints(level: number, hintsDisabled = false): boolean {
+  if (level > 2) return false;
+  return !hintsDisabled;
+}
+
+/** Cleanly normalize agent codename for Profile saves without accidental erasure. */
+export function sanitizeCodename(raw: string, fallback: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, ' ').toUpperCase().slice(0, 14);
+  return cleaned.length >= 2 ? cleaned : fallback;
+}
+
 const SUITS: ActiveSuitColor[] = ['red', 'blue', 'green', 'yellow'];
 const NUMBERS_1_TO_9: CardValue[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const SUIT_ACTIONS: CardValue[] = ['skip', 'reverse', 'draw2'];
@@ -147,6 +159,7 @@ export interface LobbySeatSeed {
   id: string;
   codename: string;
   avatarColor: SuitColor;
+  avatarUrl?: string;
   level: number;
   rankTitle: string;
   isBot: boolean;
@@ -171,6 +184,7 @@ export function createUnoMatch(
       id: s.id,
       codename: s.codename,
       avatarColor: s.avatarColor,
+      avatarUrl: s.avatarUrl,
       level: s.level,
       rankTitle: s.rankTitle,
       isBot: s.isBot,

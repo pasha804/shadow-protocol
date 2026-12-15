@@ -260,19 +260,51 @@ export function ActionBurstOverlay({
 
             {event.duelDetail && actor && target && (
               <div
-                className="font-mono"
                 style={{
-                  marginTop: 8,
+                  marginTop: 12,
+                  marginBottom: 6,
                   display: 'flex',
                   justifyContent: 'center',
-                  gap: 16,
-                  fontSize: 13,
-                  color: '#FDE68A'
+                  alignItems: 'center',
+                  gap: 18
                 }}
               >
-                <span>{actor.codename}: [{event.duelDetail.challengerCardValue}]</span>
-                <span>VS</span>
-                <span>{target.codename}: [{event.duelDetail.targetCardValue}]</span>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
+                  <UnoCard
+                    card={{
+                      id: 'duel_challenger',
+                      color: event.duelDetail.loserId === actor.id ? 'red' : 'green',
+                      value: String(event.duelDetail.challengerCardValue) as '0'
+                    }}
+                    size="sm"
+                    playable={event.duelDetail.loserId !== actor.id}
+                    tiltDeg={-6}
+                  />
+                  <span className="font-mono" style={{ fontSize: 10.5, color: event.duelDetail.loserId === actor.id ? '#FDA4AF' : '#6EE7B7', fontWeight: 700 }}>
+                    {actor.codename} {event.duelDetail.loserId === actor.id ? '(+2)' : 'WINS'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                  <Swords size={26} color="#F6CE6E" />
+                  <span className="font-crest" style={{ fontSize: 12, color: '#FDE68A', fontWeight: 800 }}>
+                    VS
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
+                  <UnoCard
+                    card={{
+                      id: 'duel_target',
+                      color: event.duelDetail.loserId === target.id ? 'red' : 'blue',
+                      value: String(event.duelDetail.targetCardValue) as '0'
+                    }}
+                    size="sm"
+                    playable={event.duelDetail.loserId !== target.id}
+                    tiltDeg={6}
+                  />
+                  <span className="font-mono" style={{ fontSize: 10.5, color: event.duelDetail.loserId === target.id ? '#FDA4AF' : '#6EE7B7', fontWeight: 700 }}>
+                    {target.codename} {event.duelDetail.loserId === target.id ? '(+2)' : 'WINS'}
+                  </span>
+                </div>
               </div>
             )}
 

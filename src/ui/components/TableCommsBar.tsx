@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
+  Globe,
   Headphones,
   HeadphoneOff,
   MessageSquare,
@@ -8,8 +9,10 @@ import {
   PhoneCall,
   PhoneOff,
   Send,
+  Users,
   X
 } from 'lucide-react';
+import type { WorldChatMessage } from '../../network/worldChat';
 import { SUIT_PALETTES, type SuitColor } from '../../types/uno';
 
 export interface TableChatMessage {
@@ -23,6 +26,8 @@ export interface TableChatMessage {
 
 interface TableCommsBarProps {
   messages: TableChatMessage[];
+  worldMessages: WorldChatMessage[];
+  onlineCount: number;
   isMultiplayer: boolean;
   isSilenced: boolean;
   voiceJoined: boolean;
@@ -34,6 +39,7 @@ interface TableCommsBarProps {
   onToggleMic: () => void;
   onToggleDeafen: () => void;
   onSendChat: (text: string) => void;
+  onSendWorldChat: (text: string) => void;
 }
 
 const QUICK_TAUNTS = [
@@ -46,6 +52,8 @@ const QUICK_TAUNTS = [
 
 export function TableCommsBar({
   messages,
+  worldMessages,
+  onlineCount,
   isMultiplayer,
   isSilenced,
   voiceJoined,
@@ -56,18 +64,28 @@ export function TableCommsBar({
   onLeaveVoice,
   onToggleMic,
   onToggleDeafen,
-  onSendChat
+  onSendChat,
+  onSendWorldChat
 }: TableCommsBarProps) {
   const [open, setOpen] = useState(false);
+  const [channelTab, setChannelTab] = useState<'table' | 'world'>('table');
   const [draft, setDraft] = useState('');
-  const [unread, setUnread] = useState(0);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!draft.trim() || isSilenced) return;
-    onSendChat(draft.trim());
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    if (channelTab === 'table') {
+      if (isSilenced) return;
+      onSendChat(trimmed);
+    } else {
+      onSendWorldChat(trimmed);
+    }
     setDraft('');
   };
+
+  const activeList = channelTab === 'table' ? messages : worldMessages;
+  const inputDisabled = channelTab === 'table' && isSilenced;
 
   return (
     <div style={{ position: 'fixed', bottom: 16, left: 16, zIndex: 42 }}>
@@ -75,20 +93,62 @@ export function TableCommsBar({
         <div
           className="brass-frame"
           style={{
-            width: 316,
+            width: 332,
             maxWidth: 'calc(100vw - 32px)',
             borderRadius: 16,
-            padding: 14,
+            padding: 13,
             marginBottom: 10,
             display: 'flex',
             flexDirection: 'column',
             gap: 9
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="font-mono" style={{ fontSize: 10.5, letterSpacing: '0.14em', color: '#E5B95C', fontWeight: 700 }}>
-              {isMultiplayer ? 'SQUAD LIVE COMMS' : 'TABLE CHAT & TAUNTS'}
-            </span>
+          {/* Channel Switcher Header */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <button
+                type="button"
+                onClick={() => setChannelTab('table')}
+                className="font-mono"
+                style={{
+                  padding: '4px 9px',
+                  borderRadius: 999,
+                  border: channelTab === 'table' ? '1px solid #E5B95C' : '1px solid rgba(255,255,255,0.1)',
+                  background: channelTab === 'table' ? 'rgba(229,185,92,0.18)' : 'rgba(6,9,13,0.65)',
+                  color: channelTab === 'table' ? '#FDE68A' : '#9CA3AF',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5
+                }}
+              >
+                <Users size={11} />
+                {isMultiplayer ? 'SQUAD' : 'TABLE'} ({messages.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setChannelTab('world')}
+                className="font-mono"
+                style={{
+                  padding: '4px 9px',
+                  borderRadius: 999,
+                  border: channelTab === 'world' ? '1px solid #34D399' : '1px solid rgba(255,255,255,0.1)',
+                  background: channelTab === 'world' ? 'rgba(16,185,129,0.18)' : 'rgba(6,9,13,0.65)',
+                  color: channelTab === 'world' ? '#6EE7B7' : '#9CA3AF',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5
+                }}
+              >
+                <Globe size={11} />
+                WORLD ({onlineCount})
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -123,18 +183,20 @@ export function TableCommsBar({
               paddingRight: 4
             }}
           >
-            {messages.length === 0 ? (
+            {activeList.length === 0 ? (
               <div className="font-mono" style={{ fontSize: 11, color: '#64748B', paddingTop: 12 }}>
-                Send a message or tap a quick reaction below!
+                {channelTab === 'world'
+                  ? 'Global World Chat is live — say hi to everyone online!'
+                  : 'Send a message or tap a quick reaction below!'}
               </div>
             ) : (
-              messages.map((m) => (
+              activeList.map((m) => (
                 <div
                   key={m.id}
                   style={{
                     padding: '7px 10px',
                     borderRadius: 9,
-                    background: 'rgba(6, 9, 13, 0.72)',
+                    background: 'rgba(6, 9, 13, 0.78)',
                     border: '1px solid rgba(255,255,255,0.06)',
                     borderLeft: `3px solid ${SUIT_PALETTES[m.senderColor]?.hex ?? '#E5B95C'}`
                   }}
@@ -144,10 +206,15 @@ export function TableCommsBar({
                     style={{
                       fontSize: 10,
                       fontWeight: 700,
-                      color: SUIT_PALETTES[m.senderColor]?.hex ?? '#F59E0B'
+                      color: SUIT_PALETTES[m.senderColor]?.hex ?? '#F59E0B',
+                      display: 'flex',
+                      justifyContent: 'space-between'
                     }}
                   >
-                    {m.senderName}
+                    <span>{m.senderName}</span>
+                    {'senderLevel' in m && typeof m.senderLevel === 'number' && (
+                      <span style={{ color: '#6EE7B7', fontSize: 9 }}>LVL {m.senderLevel}</span>
+                    )}
                   </div>
                   <div style={{ fontSize: 12, color: '#E2E8F0', marginTop: 1 }}>{m.text}</div>
                 </div>
@@ -155,41 +222,49 @@ export function TableCommsBar({
             )}
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-            {QUICK_TAUNTS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={isSilenced}
-                onClick={() => onSendChat(q)}
-                className="font-mono"
-                style={{
-                  padding: '4px 9px',
-                  borderRadius: 999,
-                  border: '1px solid rgba(229, 185, 92, 0.24)',
-                  background: 'rgba(6, 9, 13, 0.65)',
-                  color: '#E5E7EB',
-                  fontSize: 10,
-                  cursor: isSilenced ? 'not-allowed' : 'pointer',
-                  opacity: isSilenced ? 0.45 : 1
-                }}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
+          {channelTab === 'table' && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+              {QUICK_TAUNTS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  disabled={isSilenced}
+                  onClick={() => onSendChat(q)}
+                  className="font-mono"
+                  style={{
+                    padding: '4px 9px',
+                    borderRadius: 999,
+                    border: '1px solid rgba(229, 185, 92, 0.24)',
+                    background: 'rgba(6, 9, 13, 0.65)',
+                    color: '#E5E7EB',
+                    fontSize: 10,
+                    cursor: isSilenced ? 'not-allowed' : 'pointer',
+                    opacity: isSilenced ? 0.45 : 1
+                  }}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 6 }}>
             <input
               value={draft}
               maxLength={120}
-              disabled={isSilenced}
+              disabled={inputDisabled}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={isSilenced ? 'Silenced for 1 round!' : 'Type chat...'}
+              placeholder={
+                inputDisabled
+                  ? 'Silenced for 1 round!'
+                  : channelTab === 'world'
+                  ? 'Message World Chat...'
+                  : 'Type squad/table chat...'
+              }
               style={{
                 flex: 1,
-                background: 'rgba(6, 9, 13, 0.78)',
-                border: '1px solid rgba(229, 185, 92, 0.22)',
+                background: 'rgba(6, 9, 13, 0.85)',
+                border: '1px solid rgba(229, 185, 92, 0.24)',
                 borderRadius: 999,
                 padding: '7px 12px',
                 color: '#FAF8F2',
@@ -199,7 +274,7 @@ export function TableCommsBar({
             />
             <button
               type="submit"
-              disabled={isSilenced}
+              disabled={inputDisabled}
               className="btn-emerald"
               style={{
                 width: 34,
@@ -207,7 +282,7 @@ export function TableCommsBar({
                 borderRadius: '50%',
                 display: 'grid',
                 placeItems: 'center',
-                cursor: isSilenced ? 'not-allowed' : 'pointer'
+                cursor: inputDisabled ? 'not-allowed' : 'pointer'
               }}
             >
               <Send size={14} />
@@ -220,10 +295,7 @@ export function TableCommsBar({
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <button
           type="button"
-          onClick={() => {
-            setOpen((v) => !v);
-            setUnread(0);
-          }}
+          onClick={() => setOpen((v) => !v)}
           className="brass-frame font-mono"
           style={{
             height: 40,
@@ -240,10 +312,7 @@ export function TableCommsBar({
           }}
         >
           <MessageSquare size={15} />
-          CHAT ({messages.length})
-          {unread > 0 && !open && (
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#E11D48' }} />
-          )}
+          CHAT ({messages.length + worldMessages.length})
         </button>
 
         {isMultiplayer && (
@@ -255,8 +324,8 @@ export function TableCommsBar({
                 className="btn-emerald font-mono"
                 style={{
                   height: 40,
-                  padding: '0 12px',
-                  borderRadius: 10,
+                  padding: '0 13px',
+                  borderRadius: 999,
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,

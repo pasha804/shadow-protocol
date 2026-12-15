@@ -23,6 +23,7 @@ import {
   type LeaderboardEntry
 } from './network/supabaseClient';
 import { VoiceMeshManager, type VoiceSignalPayload } from './network/voiceMesh';
+import { WorldChatClient, type WorldChatMessage } from './network/worldChat';
 import {
   SUIT_PALETTES,
   type HouseRules,
@@ -56,6 +57,8 @@ export function App() {
   const [muted, setMuted] = useState(false);
 
   const [chatMessages, setChatMessages] = useState<TableChatMessage[]>([]);
+  const [worldMessages, setWorldMessages] = useState<WorldChatMessage[]>([]);
+  const [onlineCount, setOnlineCount] = useState<number>(1);
   const [speakingIds, setSpeakingIds] = useState<string[]>([]);
   const [voiceJoined, setVoiceJoined] = useState(false);
   const [micMuted, setMicMuted] = useState(false);
@@ -71,6 +74,7 @@ export function App() {
   const authStateRef = useRef<UnoMatchState | null>(null);
   const adapterRef = useRef<SupabaseRealtimeAdapter | null>(null);
   const voiceRef = useRef<VoiceMeshManager>(new VoiceMeshManager());
+  const worldChatRef = useRef<WorldChatClient>(new WorldChatClient());
   const rulesRef = useRef<HouseRules>(DEFAULT_HOUSE_RULES);
   const savedMatchIdRef = useRef<string | null>(null);
 
@@ -86,6 +90,25 @@ export function App() {
     void syncProfileToSupabase(profile);
     void refreshDirectory();
   }, []);
+
+  // Connect Global World Chat & Live Online Presence
+  useEffect(() => {
+    const lvl = getLevelProgress(profile.xp);
+    worldChatRef.current.connect(
+      { id: profile.id, codename: profile.codename, level: lvl.level },
+      {
+        onMessage: (msg) => {
+          setWorldMessages((prev) => [...prev.slice(-40), msg]);
+        },
+        onOnlineCount: (count) => {
+          setOnlineCount(count);
+        }
+      }
+    );
+    return () => {
+      worldChatRef.current.disconnect();
+    };
+  }, [profile.id, profile.codename, profile.xp]);
 
   const updateProfile = (patch: Partial<PlayerProfile>) => {
     setProfile((prev) => {
@@ -135,6 +158,7 @@ export function App() {
         id: profile.id,
         codename: profile.codename,
         color: profile.suitColor,
+        avatarUrl: profile.avatarUrl,
         level: lvl.level,
         rankTitle: lvl.rankTitle,
         joinedAt: Date.now()
@@ -275,6 +299,7 @@ export function App() {
         id: profile.id,
         codename: profile.codename,
         avatarColor: profile.suitColor,
+        avatarUrl: profile.avatarUrl,
         level: myLvl.level,
         rankTitle: myLvl.rankTitle,
         isBot: false,
@@ -293,7 +318,6 @@ export function App() {
     rulesRef.current = rules;
     savedMatchIdRef.current = null;
     setVictoryMeta(null);
-    setChatMessages([]);
     const myLvl = getLevelProgress(profile.xp);
     const humans: LobbySeatSeed[] =
       squadPeers.length > 0
@@ -301,6 +325,7 @@ export function App() {
             id: p.id,
             codename: p.codename,
             avatarColor: p.color,
+            avatarUrl: p.id === profile.id ? profile.avatarUrl : p.avatarUrl,
             level: p.level,
             rankTitle: p.rankTitle,
             isBot: false,
@@ -311,6 +336,7 @@ export function App() {
               id: profile.id,
               codename: profile.codename,
               avatarColor: profile.suitColor,
+              avatarUrl: profile.avatarUrl,
               level: myLvl.level,
               rankTitle: myLvl.rankTitle,
               isBot: false,
@@ -448,9 +474,25 @@ export function App() {
       timestamp: Date.now()
     };
     setChatMessages((prev) => [...prev.slice(-30), msg]);
-    if (matchState?.mode === 'squad') {
+    if (activeRoomCode || matchState?.mode === 'squad') {
       adapterRef.current?.sendChat(msg);
     }
+  };
+
+  const handleSendWorldChat = (text: string) => {
+    const lvl = getLevelProgress(profile.xp);
+    const msg: WorldChatMessage = {
+      id: `w_${Date.now()}_${Math.random()}`,
+      senderId: profile.id,
+      senderName: profile.codename,
+      senderColor: profile.suitColor,
+      senderLevel: lvl.level,
+      senderAvatar: profile.avatarUrl,
+      text: text.slice(0, 140),
+      timestamp: Date.now()
+    };
+    setWorldMessages((prev) => [...prev.slice(-40), msg]);
+    worldChatRef.current.sendMessage(msg);
   };
 
   const handleJoinVoice = async () => {
@@ -483,8 +525,10 @@ export function App() {
   };
 
   const leaveMatch = () => {
-    voiceRef.current.leaveVoice();
-    setVoiceJoined(false);
+    if (!activeRoomCode) {
+      voiceRef.current.leaveVoice();
+      setVoiceJoined(false);
+    }
     authStateRef.current = null;
     setMatchState(null);
     setVictoryMeta(null);
@@ -513,6 +557,20 @@ export function App() {
           hostId={hostId}
           openRooms={openRooms}
           leaderboard={leaderboard}
+          worldMessages={worldMessages}
+          onlineCount={onlineCount}
+          onSendWorldChat={handleSendWorldChat}
+          squadChatMessages={chatMessages}
+          onSendSquadChat={handleSendChat}
+          voiceJoined={voiceJoined}
+          micMuted={micMuted}
+          deafened={deafened}
+          voiceStatusMsg={voiceStatusMsg}
+          speakingIds={speakingIds}
+          onJoinVoice={() => void handleJoinVoice()}
+          onLeaveVoice={handleLeaveVoice}
+          onToggleMic={handleToggleMic}
+          onToggleDeafen={handleToggleDeafen}
           onRefreshDirectory={() => void refreshDirectory()}
           busyMessage={busyMessage}
           errorMessage={errorMessage}
@@ -525,7 +583,10 @@ export function App() {
             matchState={matchState}
             localId={profile.id}
             muted={muted}
+            hintsDisabled={profile.hintsDisabled}
             chatMessages={chatMessages}
+            worldMessages={worldMessages}
+            onlineCount={onlineCount}
             speakingIds={speakingIds}
             voiceJoined={voiceJoined}
             micMuted={micMuted}
@@ -539,6 +600,7 @@ export function App() {
             onToggleMic={handleToggleMic}
             onToggleDeafen={handleToggleDeafen}
             onSendChat={handleSendChat}
+            onSendWorldChat={handleSendWorldChat}
           />
           {matchState.phase === 'ended' && victoryMeta && (
             <UnoVictoryModal

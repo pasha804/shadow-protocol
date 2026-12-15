@@ -4,8 +4,16 @@ import {
   Copy,
   Crown,
   Flame,
+  Globe,
+  Headphones,
+  MessageCircle,
   Mic,
+  MicOff,
+  Pencil,
+  PhoneCall,
+  PhoneOff,
   RefreshCw,
+  Send,
   Shield,
   Users,
   Volume2,
@@ -16,6 +24,7 @@ import { getLevelProgress } from '../../engine/progression';
 import { DEFAULT_HOUSE_RULES } from '../../engine/unoRules';
 import type { PresencePeer } from '../../network/networkAdapter';
 import type { LeaderboardEntry } from '../../network/supabaseClient';
+import type { WorldChatMessage } from '../../network/worldChat';
 import {
   SUIT_PALETTES,
   type CardBackStyle,
@@ -24,6 +33,8 @@ import {
   type RoomDirectoryEntry,
   type UnoCard as UnoCardModel
 } from '../../types/uno';
+import { AgentAvatar, ProfileModal } from './ProfileModal';
+import type { TableChatMessage } from './TableCommsBar';
 import { UnoCard } from './UnoCard';
 import { TableParticles } from './TableParticles';
 
@@ -40,6 +51,20 @@ interface UnoLobbyProps {
   hostId: string | null;
   openRooms: RoomDirectoryEntry[];
   leaderboard: LeaderboardEntry[];
+  worldMessages: WorldChatMessage[];
+  onlineCount: number;
+  onSendWorldChat: (text: string) => void;
+  squadChatMessages: TableChatMessage[];
+  onSendSquadChat: (text: string) => void;
+  voiceJoined: boolean;
+  micMuted: boolean;
+  deafened: boolean;
+  voiceStatusMsg: string | null;
+  speakingIds: string[];
+  onJoinVoice: () => void;
+  onLeaveVoice: () => void;
+  onToggleMic: () => void;
+  onToggleDeafen: () => void;
   onRefreshDirectory: () => void;
   busyMessage: string | null;
   errorMessage: string | null;
@@ -111,16 +136,33 @@ export function UnoLobby({
   hostId,
   openRooms,
   leaderboard,
+  worldMessages,
+  onlineCount,
+  onSendWorldChat,
+  squadChatMessages,
+  onSendSquadChat,
+  voiceJoined,
+  micMuted,
+  deafened,
+  voiceStatusMsg,
+  speakingIds,
+  onJoinVoice,
+  onLeaveVoice,
+  onToggleMic,
+  onToggleDeafen,
   onRefreshDirectory,
   busyMessage,
   errorMessage,
   muted,
   onToggleMute
 }: UnoLobbyProps) {
-  const [tab, setTab] = useState<'play' | 'rooms' | 'cards' | 'ranks'>('play');
+  const [tab, setTab] = useState<'play' | 'rooms' | 'world' | 'cards' | 'ranks'>('play');
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState(false);
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number>(2);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [worldDraft, setWorldDraft] = useState('');
+  const [squadDraft, setSquadDraft] = useState('');
   const [rules, setRules] = useState<HouseRules>({
     ...DEFAULT_HOUSE_RULES,
     cardBack: profile.cardBack
@@ -145,9 +187,24 @@ export function UnoLobby({
     onUpdateProfile({ cardBack });
   };
 
+  const submitWorldMsg = () => {
+    const clean = worldDraft.trim();
+    if (!clean) return;
+    onSendWorldChat(clean);
+    setWorldDraft('');
+  };
+
+  const submitSquadMsg = () => {
+    const clean = squadDraft.trim();
+    if (!clean) return;
+    onSendSquadChat(clean);
+    setSquadDraft('');
+  };
+
   const ringCircumference = 2 * Math.PI * 16;
   const ringOffset = ringCircumference - (levelInfo.progressPct / 100) * ringCircumference;
   const featuredInfo = SHOWCASE_CARDS[hoveredCardIdx] ?? SHOWCASE_CARDS[2];
+  const suitHex = SUIT_PALETTES[profile.suitColor]?.hex ?? '#E5B95C';
 
   return (
     <div
@@ -168,12 +225,11 @@ export function UnoLobby({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '14px 28px',
+          padding: '12px 24px',
           borderBottom: '1px solid rgba(229, 185, 92, 0.16)',
-          background: 'linear-gradient(180deg, rgba(6, 9, 13, 0.92) 0%, rgba(6, 9, 13, 0.58) 100%)',
-          backdropFilter: 'blur(12px)',
+          background: 'linear-gradient(180deg, rgba(6, 9, 13, 0.96) 0%, rgba(6, 9, 13, 0.86) 100%)',
           flexWrap: 'wrap',
-          gap: 14,
+          gap: 12,
           zIndex: 20
         }}
       >
@@ -220,6 +276,7 @@ export function UnoLobby({
             [
               ['play', 'TABLE LOBBY'],
               ['rooms', 'LIVE ROOMS'],
+              ['world', `WORLD CHAT (${onlineCount})`],
               ['cards', 'CHAOS CARDS'],
               ['ranks', 'LEADERBOARD']
             ] as const
@@ -265,61 +322,77 @@ export function UnoLobby({
           ))}
         </nav>
 
-        {/* Agent Level Crest + Codename */}
+        {/* Agent Profile Button (Opens Dedicated Profile Modal — No Accidental Name Edits) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div
+          <button
+            type="button"
+            onClick={() => setProfileOpen(true)}
             className="brass-frame"
+            aria-label="Open Agent Profile"
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 10,
-              padding: '5px 14px 5px 8px',
-              borderRadius: 999
+              padding: '5px 14px 5px 7px',
+              borderRadius: 999,
+              cursor: 'pointer',
+              textAlign: 'left'
             }}
           >
             <div style={{ position: 'relative', width: 38, height: 38, display: 'grid', placeItems: 'center' }}>
               <svg width="38" height="38" style={{ transform: 'rotate(-90deg)' }}>
-                <circle cx="19" cy="19" r="16" stroke="rgba(255,255,255,0.12)" strokeWidth="3" fill="none" />
+                <circle cx="19" cy="19" r="16" stroke="rgba(255,255,255,0.12)" strokeWidth="2.8" fill="none" />
                 <circle
                   cx="19"
                   cy="19"
                   r="16"
                   stroke="#E5B95C"
-                  strokeWidth="3"
+                  strokeWidth="2.8"
                   fill="none"
                   strokeDasharray={ringCircumference}
                   strokeDashoffset={ringOffset}
                   strokeLinecap="round"
                 />
               </svg>
-              <span className="font-display" style={{ position: 'absolute', fontSize: 12, fontWeight: 700, color: '#FDE68A' }}>
+              <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
+                <AgentAvatar
+                  avatarUrl={profile.avatarUrl}
+                  codename={profile.codename}
+                  colorHex={suitHex}
+                  size={28}
+                />
+              </div>
+              <span
+                className="font-mono"
+                style={{
+                  position: 'absolute',
+                  bottom: -2,
+                  right: -2,
+                  background: '#E5B95C',
+                  color: '#090D12',
+                  fontSize: 8.5,
+                  fontWeight: 800,
+                  borderRadius: 999,
+                  padding: '1px 4px',
+                  lineHeight: 1.1
+                }}
+              >
                 {levelInfo.level}
               </span>
             </div>
 
             <div>
-              <input
-                value={profile.codename}
-                maxLength={14}
-                onChange={(e) => onUpdateProfile({ codename: e.target.value.toUpperCase() })}
-                aria-label="Agent Codename"
-                className="font-display"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  outline: 'none',
-                  color: '#F5F2EB',
-                  fontWeight: 700,
-                  fontSize: 13,
-                  width: 104,
-                  letterSpacing: '0.07em'
-                }}
-              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span className="font-display" style={{ color: '#F5F2EB', fontWeight: 700, fontSize: 13, letterSpacing: '0.07em' }}>
+                  {profile.codename}
+                </span>
+                <Pencil size={11} color="#E5B95C" />
+              </div>
               <div className="font-mono" style={{ fontSize: 9.5, color: '#34D399' }}>
                 {levelInfo.rankTitle} • {profile.wins} WINS
               </div>
             </div>
-          </div>
+          </button>
 
           <button
             type="button"
@@ -476,27 +549,225 @@ export function UnoLobby({
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                    {squadPeers.map((peer) => (
-                      <div
-                        key={peer.id}
+                    {squadPeers.map((peer) => {
+                      const peerSpeaking = speakingIds.includes(peer.id);
+                      const peerHex = SUIT_PALETTES[peer.color]?.hex ?? '#F8FAFC';
+                      return (
+                        <div
+                          key={peer.id}
+                          style={{
+                            padding: '8px 10px',
+                            borderRadius: 10,
+                            background: 'rgba(6, 9, 13, 0.78)',
+                            border: `1px solid ${
+                              peerSpeaking
+                                ? '#10B981'
+                                : peer.id === hostId
+                                ? 'rgba(229,185,92,0.45)'
+                                : 'rgba(255,255,255,0.1)'
+                            }`,
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 8
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                            <AgentAvatar
+                              avatarUrl={peer.avatarUrl}
+                              codename={peer.codename}
+                              colorHex={peerHex}
+                              size={26}
+                            />
+                            <span
+                              className="font-display"
+                              style={{
+                                fontWeight: 700,
+                                fontSize: 13,
+                                color: peerHex,
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis'
+                              }}
+                            >
+                              {peer.codename}
+                            </span>
+                            {peerSpeaking && <Mic size={12} color="#10B981" />}
+                          </div>
+                          <span className="font-mono" style={{ fontSize: 9.5, color: peer.id === hostId ? '#F6CE6E' : '#34D399', flexShrink: 0 }}>
+                            {peer.id === hostId ? 'HOST' : `LVL ${peer.level}`}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Squad Room Group Voice & Text Comms */}
+                  <div
+                    style={{
+                      padding: 12,
+                      borderRadius: 12,
+                      background: 'rgba(6, 9, 13, 0.78)',
+                      border: '1px solid rgba(52, 211, 153, 0.25)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <span className="font-mono" style={{ fontSize: 10, color: '#6EE7B7', fontWeight: 700, letterSpacing: '0.12em' }}>
+                        GROUP VOICE & SQUAD CHAT
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {!voiceJoined ? (
+                          <button
+                            type="button"
+                            onClick={onJoinVoice}
+                            className="btn-emerald font-mono"
+                            style={{
+                              padding: '5px 11px',
+                              borderRadius: 999,
+                              fontSize: 10,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 5
+                            }}
+                          >
+                            <PhoneCall size={12} /> JOIN GROUP VOICE
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={onToggleMic}
+                              className="font-mono"
+                              style={{
+                                padding: '5px 9px',
+                                borderRadius: 999,
+                                border: '1px solid rgba(255,255,255,0.14)',
+                                background: micMuted ? 'rgba(190,18,60,0.35)' : 'rgba(16,185,129,0.22)',
+                                color: micMuted ? '#FDA4AF' : '#6EE7B7',
+                                fontSize: 10,
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 4
+                              }}
+                            >
+                              {micMuted ? <MicOff size={12} /> : <Mic size={12} />}
+                              {micMuted ? 'MUTED' : 'LIVE'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={onToggleDeafen}
+                              title={deafened ? 'Undeafen' : 'Deafen'}
+                              style={{
+                                width: 26,
+                                height: 26,
+                                borderRadius: '50%',
+                                border: '1px solid rgba(255,255,255,0.14)',
+                                background: deafened ? 'rgba(190,18,60,0.35)' : 'rgba(16,22,30,0.9)',
+                                color: deafened ? '#FDA4AF' : '#D1D5DB',
+                                display: 'grid',
+                                placeItems: 'center',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              <Headphones size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={onLeaveVoice}
+                              title="Leave Group Voice"
+                              style={{
+                                width: 26,
+                                height: 26,
+                                borderRadius: '50%',
+                                border: '1px solid rgba(251,113,133,0.4)',
+                                background: 'rgba(190,18,60,0.25)',
+                                color: '#FDA4AF',
+                                display: 'grid',
+                                placeItems: 'center',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              <PhoneOff size={12} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {voiceStatusMsg && (
+                      <div className="font-mono" style={{ fontSize: 10, color: '#FDE68A' }}>
+                        {voiceStatusMsg}
+                      </div>
+                    )}
+
+                    <div
+                      style={{
+                        maxHeight: 96,
+                        overflowY: 'auto',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 4
+                      }}
+                    >
+                      {squadChatMessages.length === 0 ? (
+                        <div className="font-mono" style={{ fontSize: 10.5, color: '#64748B' }}>
+                          Group chat ready — talk with your squad before dealing cards!
+                        </div>
+                      ) : (
+                        squadChatMessages.slice(-8).map((m) => (
+                          <div key={m.id} style={{ fontSize: 11.5, lineHeight: 1.3 }}>
+                            <strong style={{ color: SUIT_PALETTES[m.senderColor]?.hex ?? '#F6CE6E' }}>
+                              {m.senderName}:{' '}
+                            </strong>
+                            <span style={{ color: '#E5E7EB' }}>{m.text}</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <input
+                        value={squadDraft}
+                        maxLength={120}
+                        onChange={(e) => setSquadDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') submitSquadMsg();
+                        }}
+                        placeholder="Message your squad..."
                         style={{
-                          padding: '8px 12px',
-                          borderRadius: 10,
-                          background: 'rgba(6, 9, 13, 0.72)',
-                          border: `1px solid ${peer.id === hostId ? 'rgba(229,185,92,0.45)' : 'rgba(255,255,255,0.1)'}`,
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center'
+                          flex: 1,
+                          background: 'rgba(14, 19, 27, 0.9)',
+                          border: '1px solid rgba(255,255,255,0.12)',
+                          borderRadius: 8,
+                          padding: '6px 10px',
+                          color: '#FAF8F2',
+                          fontSize: 11.5,
+                          outline: 'none'
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={submitSquadMsg}
+                        style={{
+                          width: 32,
+                          borderRadius: 8,
+                          border: '1px solid rgba(52,211,153,0.45)',
+                          background: 'rgba(16,185,129,0.2)',
+                          color: '#6EE7B7',
+                          display: 'grid',
+                          placeItems: 'center',
+                          cursor: 'pointer'
                         }}
                       >
-                        <span className="font-display" style={{ fontWeight: 700, fontSize: 13, color: SUIT_PALETTES[peer.color]?.hex ?? '#F8FAFC' }}>
-                          {peer.codename}
-                        </span>
-                        <span className="font-mono" style={{ fontSize: 9.5, color: peer.id === hostId ? '#F6CE6E' : '#34D399' }}>
-                          {peer.id === hostId ? 'HOST' : `LVL ${peer.level}`}
-                        </span>
-                      </div>
-                    ))}
+                        <Send size={13} />
+                      </button>
+                    </div>
                   </div>
 
                   {isHost ? (
@@ -910,6 +1181,258 @@ export function UnoLobby({
                   })}
                 </div>
               </div>
+              {/* Live Global World Chat Strip (Interactive Dashboard Pulse) */}
+              <div
+                className="brass-frame"
+                style={{
+                  padding: '12px 16px',
+                  borderRadius: 14,
+                  width: '100%',
+                  maxWidth: 460,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                    <Globe size={13} color="#34D399" />
+                    <span className="font-mono" style={{ fontSize: 10, color: '#6EE7B7', fontWeight: 700, letterSpacing: '0.14em' }}>
+                      WORLD LOUNGE • {onlineCount} ONLINE
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTab('world')}
+                    className="font-mono"
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#F6CE6E',
+                      fontSize: 10,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    OPEN FULL CHAT →
+                  </button>
+                </div>
+
+                <div style={{ maxHeight: 74, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {worldMessages.length === 0 ? (
+                    <div className="font-mono" style={{ fontSize: 10.5, color: '#9CA3AF' }}>
+                      Say salam or drop a room code to invite players worldwide!
+                    </div>
+                  ) : (
+                    worldMessages.slice(-4).map((m) => (
+                      <div key={m.id} style={{ fontSize: 11.5, lineHeight: 1.3 }}>
+                        <span className="font-mono" style={{ fontSize: 9.5, color: '#9CA3AF' }}>
+                          [L{m.senderLevel}]{' '}
+                        </span>
+                        <strong style={{ color: SUIT_PALETTES[m.senderColor]?.hex ?? '#F6CE6E' }}>
+                          {m.senderName}:{' '}
+                        </strong>
+                        <span style={{ color: '#E5E7EB' }}>{m.text}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    value={worldDraft}
+                    maxLength={120}
+                    onChange={(e) => setWorldDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') submitWorldMsg();
+                    }}
+                    placeholder="Send message to World Chat..."
+                    style={{
+                      flex: 1,
+                      background: 'rgba(6, 9, 13, 0.85)',
+                      border: '1px solid rgba(255,255,255,0.12)',
+                      borderRadius: 8,
+                      padding: '6px 10px',
+                      color: '#FAF8F2',
+                      fontSize: 11.5,
+                      outline: 'none'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={submitWorldMsg}
+                    className="btn-gold"
+                    style={{
+                      padding: '0 12px',
+                      borderRadius: 8,
+                      cursor: 'pointer',
+                      display: 'grid',
+                      placeItems: 'center'
+                    }}
+                  >
+                    <Send size={13} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'world' && (
+          <div
+            className="brass-frame"
+            style={{
+              padding: 22,
+              borderRadius: 16,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 14,
+              minHeight: 460
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Globe size={20} color="#34D399" />
+                <div>
+                  <div className="font-crest" style={{ fontSize: 19, fontWeight: 700, color: '#F6CE6E' }}>
+                    GLOBAL WORLD CHAT
+                  </div>
+                  <div className="font-mono" style={{ fontSize: 10.5, color: '#6EE7B7' }}>
+                    {onlineCount} AGENTS ONLINE NOW • LIVE SUPABASE REALTIME CHANNEL
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {['ANYONE FOR CHAOS UNO?', 'VOICE ON — JOIN ROOM!', 'GG EVERYONE!', 'READY FOR +6 STACK!'].map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => onSendWorldChat(activeRoomCode && q.includes('ROOM') ? `JOIN MY ROOM: ${activeRoomCode}!` : q)}
+                    className="font-mono"
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: 999,
+                      border: '1px solid rgba(229,185,92,0.32)',
+                      background: 'rgba(229,185,92,0.1)',
+                      color: '#FDE68A',
+                      fontSize: 10,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div
+              style={{
+                flex: 1,
+                minHeight: 280,
+                maxHeight: 380,
+                overflowY: 'auto',
+                padding: 14,
+                borderRadius: 12,
+                background: 'rgba(6, 9, 13, 0.85)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10
+              }}
+            >
+              {worldMessages.length === 0 ? (
+                <div
+                  className="font-mono"
+                  style={{
+                    margin: 'auto',
+                    textAlign: 'center',
+                    color: '#9CA3AF',
+                    fontSize: 12.5,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 8
+                  }}
+                >
+                  <MessageCircle size={26} color="#E5B95C" />
+                  <span>World Lounge is open — send the first message or share your Squad Room code!</span>
+                </div>
+              ) : (
+                worldMessages.map((m) => {
+                  const mHex = SUIT_PALETTES[m.senderColor]?.hex ?? '#F6CE6E';
+                  return (
+                    <div
+                      key={m.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 10,
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        background: m.senderId === profile.id ? 'rgba(229,185,92,0.08)' : 'rgba(17, 23, 33, 0.7)',
+                        border: '1px solid rgba(255,255,255,0.06)'
+                      }}
+                    >
+                      <AgentAvatar avatarUrl={m.senderAvatar} codename={m.senderName} colorHex={mHex} size={30} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span className="font-display" style={{ fontWeight: 700, fontSize: 13, color: mHex }}>
+                            {m.senderName}
+                          </span>
+                          <span className="font-mono" style={{ fontSize: 9.5, color: '#34D399' }}>
+                            LVL {m.senderLevel}
+                          </span>
+                          <span className="font-mono" style={{ fontSize: 9.5, color: '#64748B', marginLeft: 'auto' }}>
+                            {new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 13, color: '#FAF8F2', marginTop: 2, wordBreak: 'break-word' }}>
+                          {m.text}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                value={worldDraft}
+                maxLength={140}
+                onChange={(e) => setWorldDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') submitWorldMsg();
+                }}
+                placeholder="Type a live message to all online players..."
+                style={{
+                  flex: 1,
+                  background: 'rgba(6, 9, 13, 0.9)',
+                  border: '1px solid rgba(229,185,92,0.35)',
+                  borderRadius: 10,
+                  padding: '11px 14px',
+                  color: '#FAF8F2',
+                  fontSize: 13,
+                  outline: 'none'
+                }}
+              />
+              <button
+                type="button"
+                onClick={submitWorldMsg}
+                className="btn-gold font-display"
+                style={{
+                  padding: '0 22px',
+                  borderRadius: 10,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6
+                }}
+              >
+                <Send size={15} /> SEND
+              </button>
             </div>
           </div>
         )}
@@ -1069,6 +1592,17 @@ export function UnoLobby({
           </div>
         )}
       </main>
+
+      {profileOpen && (
+        <ProfileModal
+          profile={profile}
+          onSave={(patch) => {
+            onUpdateProfile(patch);
+            if (patch.cardBack) setRules((r) => ({ ...r, cardBack: patch.cardBack! }));
+          }}
+          onClose={() => setProfileOpen(false)}
+        />
+      )}
     </div>
   );
 }
