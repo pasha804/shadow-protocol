@@ -67,7 +67,7 @@ textarea {
   background-image:
     radial-gradient(ellipse at 28% 50%, rgba(6, 9, 13, 0.88) 0%, rgba(6, 9, 13, 0.42) 55%, rgba(6, 9, 13, 0.72) 100%),
     linear-gradient(180deg, rgba(6, 9, 13, 0.78) 0%, rgba(6, 9, 13, 0.22) 32%, rgba(6, 9, 13, 0.82) 100%),
-    url('/art/lounge-bg.jpg');
+    url('/art/lounge-bg.webp');
   background-size: cover;
   background-position: center right;
 }
@@ -76,7 +76,7 @@ textarea {
   background-color: #05080B;
   background-image:
     radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.08) 0%, rgba(5, 8, 11, 0.6) 80%, #040609 100%),
-    url('/art/table-surface.jpg');
+    url('/art/table-surface.webp');
   background-size: min(1240px, 98vw) auto, cover;
   background-position: center center;
 }

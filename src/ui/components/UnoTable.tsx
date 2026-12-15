@@ -417,7 +417,7 @@ export function UnoTable({
         style={{
           position: 'absolute',
           inset: 0,
-          backgroundImage: 'url(/art/table-surface.jpg)',
+          backgroundImage: 'url(/art/table-surface.webp)',
           backgroundSize: 'min(1320px, 98vw) auto',
           backgroundRepeat: 'no-repeat',
           backgroundPosition: 'center 47%',
