@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { unoSound } from './audio/unoSound';
 import { computeMatchXp, getLevelProgress } from './engine/progression';
+import { calculateMatchCoins } from './engine/rpsEngine';
 import { chooseBotAction } from './engine/unoAi';
 import {
   applyUnoAction,
@@ -47,6 +48,7 @@ const BOT_POOL = [
 
 export function App() {
   const [activeGame, setActiveGame] = useState<'uno' | 'rps'>('uno');
+  const [rpsInitialTab, setRpsInitialTab] = useState<'arena' | 'vault' | 'packs'>('arena');
   const [profile, setProfile] = useState<PlayerProfile>(() => getDefaultProfile());
   const [matchState, setMatchState] = useState<UnoMatchState | null>(null);
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
@@ -69,6 +71,7 @@ export function App() {
   const [victoryMeta, setVictoryMeta] = useState<{
     matchId: string;
     xpEarned: number;
+    coinsEarned: number;
     totalXpAfter: number;
     leveledUp: boolean;
   } | null>(null);
@@ -433,6 +436,9 @@ export function App() {
     const me = matchState.players[profile.id];
     if (me) {
       const won = matchState.winnerId === profile.id;
+      const finishIdx = (matchState.finishOrder ?? []).indexOf(profile.id);
+      const rankIndex = finishIdx >= 0 ? finishIdx : won ? 0 : 3;
+      const coinsGained = calculateMatchCoins('uno', won, rankIndex);
       const gained = computeMatchXp({
         won,
         specialsPlayed: me.stats.specialsPlayed,
@@ -445,11 +451,13 @@ export function App() {
       setVictoryMeta({
         matchId: matchState.matchId,
         xpEarned: gained,
+        coinsEarned: coinsGained,
         totalXpAfter: nextXp,
         leveledUp: newLevel > oldLevel
       });
       updateProfile({
         xp: nextXp,
+        coins: profile.coins + coinsGained,
         matchesPlayed: profile.matchesPlayed + 1,
         wins: profile.wins + (won ? 1 : 0),
         unoCalls: profile.unoCalls + me.stats.unoCalls,
@@ -552,11 +560,27 @@ export function App() {
     unoSound.setMuted(next);
   };
 
-  const handleRpsMatchComplete = (won: boolean, xpGained: number) => {
+  const handleRpsMatchComplete = (won: boolean, xpGained: number, coinsGained: number) => {
     updateProfile({
       xp: profile.xp + xpGained,
+      coins: profile.coins + coinsGained,
       matchesPlayed: profile.matchesPlayed + 1,
       wins: profile.wins + (won ? 1 : 0)
+    });
+  };
+
+  const handleOpenPackCommit = (pulledIds: string[], cost: number) => {
+    const merged = Array.from(new Set([...(profile.collectedRpsIds ?? []), ...pulledIds]));
+    updateProfile({
+      coins: Math.max(0, profile.coins - cost),
+      packsOpened: (profile.packsOpened ?? 0) + 1,
+      collectedRpsIds: merged
+    });
+  };
+
+  const handleClaimBonusCoins = (amount: number) => {
+    updateProfile({
+      coins: profile.coins + amount
     });
   };
 
@@ -565,8 +589,11 @@ export function App() {
       <div style={{ width: '100%', height: '100%', position: 'relative' }}>
         <RpsArena
           profile={profile}
+          initialSubTab={rpsInitialTab}
           onSwitchToUno={() => setActiveGame('uno')}
           onRpsMatchComplete={handleRpsMatchComplete}
+          onOpenPackCommit={handleOpenPackCommit}
+          onClaimBonusCoins={handleClaimBonusCoins}
         />
       </div>
     );
@@ -607,7 +634,10 @@ export function App() {
           errorMessage={errorMessage}
           muted={muted}
           onToggleMute={toggleAudioMute}
-          onOpenRpsGame={() => setActiveGame('rps')}
+          onOpenRpsGame={(tab = 'arena') => {
+            setRpsInitialTab(tab);
+            setActiveGame('rps');
+          }}
         />
       ) : (
         <>
@@ -640,6 +670,7 @@ export function App() {
               matchState={matchState}
               localId={profile.id}
               xpEarned={victoryMeta.xpEarned}
+              coinsEarned={victoryMeta.coinsEarned}
               totalXpAfter={victoryMeta.totalXpAfter}
               leveledUp={victoryMeta.leveledUp}
               isHost={isHost}

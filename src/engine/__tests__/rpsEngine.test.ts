@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { RPS_CARDS, RPS_CARD_MAP } from '../../data/rpsCards';
 import {
   buildBalancedDeck,
-  resolveRpsClash,
+  calculateMatchCoins,
   createRpsMatch,
+  openShinobiPack,
+  resolveRpsClash,
+  SHINOBI_PACK_COST,
   submitRpsRoundCard
 } from '../rpsEngine';
 
@@ -50,5 +53,30 @@ describe('Shinobi RPS Card Battle Engine', () => {
     expect(m.phase).toBe('ended');
     expect(m.history.length).toBeGreaterThanOrEqual(3);
     expect(m.history.length).toBeLessThanOrEqual(5);
+  });
+
+  it('opens a 3-card Shinobi Booster Pack with 3 unique cards and guaranteed Rare+ foil slot', () => {
+    expect(SHINOBI_PACK_COST).toBe(100);
+    const highRarities = new Set(['rare', 'legendary', 'mythic']);
+    for (let seed = 0; seed < 10; seed++) {
+      let step = seed * 0.097 + 0.03;
+      const rng = () => {
+        step = (step * 9301 + 49297) % 233280;
+        return step / 233280;
+      };
+      const pack = openShinobiPack(rng);
+      expect(pack).toHaveLength(3);
+      expect(new Set(pack.map((c) => c.id)).size).toBe(3);
+      expect(highRarities.has(pack[2].rarity)).toBe(true);
+    }
+  });
+
+  it('computes Royale Coin rewards fairly for UNO podium ranks and Shinobi RPS outcomes', () => {
+    expect(calculateMatchCoins('uno', true, 0)).toBe(100);
+    expect(calculateMatchCoins('uno', false, 1)).toBe(65);
+    expect(calculateMatchCoins('uno', false, 2)).toBe(45);
+    expect(calculateMatchCoins('uno', false, 3)).toBe(30);
+    expect(calculateMatchCoins('rps', true)).toBe(85);
+    expect(calculateMatchCoins('rps', false)).toBe(35);
   });
 });

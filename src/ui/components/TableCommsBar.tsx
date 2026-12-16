@@ -34,6 +34,7 @@ interface TableCommsBarProps {
   micMuted: boolean;
   deafened: boolean;
   voiceStatusMsg: string | null;
+  inlineMode?: boolean;
   onJoinVoice: () => void;
   onLeaveVoice: () => void;
   onToggleMic: () => void;
@@ -60,6 +61,7 @@ export function TableCommsBar({
   micMuted,
   deafened,
   voiceStatusMsg,
+  inlineMode = false,
   onJoinVoice,
   onLeaveVoice,
   onToggleMic,
@@ -88,19 +90,30 @@ export function TableCommsBar({
   const inputDisabled = channelTab === 'table' && isSilenced;
 
   return (
-    <div style={{ position: 'fixed', bottom: 16, left: 16, zIndex: 42 }}>
+    <div
+      style={
+        inlineMode
+          ? { position: 'relative', zIndex: 44 }
+          : { position: 'fixed', bottom: 16, left: 16, zIndex: 42 }
+      }
+    >
       {open && (
         <div
           className="brass-frame"
           style={{
-            width: 332,
-            maxWidth: 'calc(100vw - 32px)',
+            position: inlineMode ? 'fixed' : 'static',
+            bottom: inlineMode ? 196 : undefined,
+            left: inlineMode ? 12 : undefined,
+            right: inlineMode ? 12 : undefined,
+            width: inlineMode ? 'auto' : 332,
+            maxWidth: inlineMode ? 420 : 'calc(100vw - 32px)',
             borderRadius: 16,
             padding: 13,
-            marginBottom: 10,
+            marginBottom: inlineMode ? 0 : 10,
             display: 'flex',
             flexDirection: 'column',
-            gap: 9
+            gap: 9,
+            zIndex: 55
           }}
         >
           {/* Channel Switcher Header */}
@@ -292,26 +305,26 @@ export function TableCommsBar({
       )}
 
       {/* Always-accessible Voice + Chat Dock */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: inlineMode ? 6 : 8 }}>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           className="brass-frame font-mono"
           style={{
-            height: 40,
-            padding: '0 14px',
+            height: inlineMode ? 34 : 40,
+            padding: inlineMode ? '0 10px' : '0 14px',
             borderRadius: 999,
             display: 'flex',
             alignItems: 'center',
-            gap: 7,
+            gap: 6,
             color: open ? '#F6CE6E' : '#F5F2EB',
             borderColor: open ? '#E5B95C' : 'rgba(229, 185, 92, 0.28)',
-            fontSize: 11,
+            fontSize: inlineMode ? 10 : 11,
             fontWeight: 700,
             cursor: 'pointer'
           }}
         >
-          <MessageSquare size={15} />
+          <MessageSquare size={inlineMode ? 13 : 15} />
           CHAT ({messages.length + worldMessages.length})
         </button>
 
@@ -323,18 +336,18 @@ export function TableCommsBar({
                 onClick={onJoinVoice}
                 className="btn-emerald font-mono"
                 style={{
-                  height: 40,
-                  padding: '0 13px',
+                  height: inlineMode ? 34 : 40,
+                  padding: inlineMode ? '0 10px' : '0 13px',
                   borderRadius: 999,
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 6,
-                  fontSize: 11,
+                  gap: 5,
+                  fontSize: inlineMode ? 10 : 11,
                   fontWeight: 700,
                   cursor: 'pointer'
                 }}
               >
-                <PhoneCall size={14} />
+                <PhoneCall size={inlineMode ? 13 : 14} />
                 VOICE ON
               </button>
             ) : (
@@ -345,8 +358,8 @@ export function TableCommsBar({
                   className="velvet-glass"
                   title={micMuted ? 'Unmute Mic' : 'Mute Mic'}
                   style={{
-                    width: 40,
-                    height: 40,
+                    width: inlineMode ? 34 : 40,
+                    height: inlineMode ? 34 : 40,
                     borderRadius: '50%',
                     display: 'grid',
                     placeItems: 'center',
@@ -355,7 +368,7 @@ export function TableCommsBar({
                     color: micMuted || isSilenced ? '#FDA4AF' : '#34D399'
                   }}
                 >
-                  {micMuted || isSilenced ? <MicOff size={16} /> : <Mic size={16} />}
+                  {micMuted || isSilenced ? <MicOff size={15} /> : <Mic size={15} />}
                 </button>
                 <button
                   type="button"
@@ -363,8 +376,8 @@ export function TableCommsBar({
                   className="velvet-glass"
                   title={deafened ? 'Undeafen Audio' : 'Mute Voice Output'}
                   style={{
-                    width: 40,
-                    height: 40,
+                    width: inlineMode ? 34 : 40,
+                    height: inlineMode ? 34 : 40,
                     borderRadius: '50%',
                     display: 'grid',
                     placeItems: 'center',
@@ -372,7 +385,7 @@ export function TableCommsBar({
                     color: deafened ? '#F6CE6E' : '#E5E7EB'
                   }}
                 >
-                  {deafened ? <HeadphoneOff size={16} /> : <Headphones size={16} />}
+                  {deafened ? <HeadphoneOff size={15} /> : <Headphones size={15} />}
                 </button>
                 <button
                   type="button"
@@ -380,15 +393,15 @@ export function TableCommsBar({
                   className="btn-crimson"
                   title="Leave Voice Chat"
                   style={{
-                    width: 40,
-                    height: 40,
+                    width: inlineMode ? 34 : 40,
+                    height: inlineMode ? 34 : 40,
                     borderRadius: '50%',
                     display: 'grid',
                     placeItems: 'center',
                     cursor: 'pointer'
                   }}
                 >
-                  <PhoneOff size={15} />
+                  <PhoneOff size={14} />
                 </button>
               </>
             )}
@@ -403,21 +416,21 @@ export function TableCommsBar({
             className="velvet-glass font-mono"
             title="Live P2P Voice Chat works with friends in Online Squad Rooms"
             style={{
-              height: 40,
-              padding: '0 13px',
+              height: inlineMode ? 34 : 40,
+              padding: inlineMode ? '0 10px' : '0 13px',
               borderRadius: 999,
               display: 'flex',
               alignItems: 'center',
-              gap: 6,
+              gap: 5,
               borderColor: 'rgba(52, 211, 153, 0.35)',
               color: '#6EE7B7',
-              fontSize: 10.5,
+              fontSize: inlineMode ? 9.5 : 10.5,
               fontWeight: 700,
               cursor: 'pointer'
             }}
           >
-            <Mic size={14} />
-            VOICE (SQUAD)
+            <Mic size={inlineMode ? 12 : 14} />
+            {inlineMode ? 'VOICE' : 'VOICE (SQUAD)'}
           </button>
         )}
       </div>

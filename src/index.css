@@ -1,9 +1,9 @@
 :root {
   --bg-obsidian: #06090D;
   --bg-mahogany: #1A100C;
-  --bg-panel: rgba(12, 16, 21, 0.84);
-  --bg-elevated: rgba(20, 27, 35, 0.92);
-  --border-brass: rgba(229, 185, 92, 0.28);
+  --bg-panel: rgba(12, 16, 21, 0.88);
+  --bg-elevated: rgba(20, 27, 35, 0.94);
+  --border-brass: rgba(229, 185, 92, 0.3);
   --border-steel: rgba(148, 163, 184, 0.16);
   --brass-gold: #E5B95C;
   --brass-bright: #FDE68A;
@@ -38,7 +38,9 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background-color: var(--bg-obsidian);
   color: var(--text-primary);
   font-family: var(--font-body);
@@ -61,15 +63,34 @@ textarea {
   font-family: var(--font-mono);
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Luxury Lounge & Table Surfaces */
 .lounge-backdrop {
   background-color: #06090D;
   background-image:
-    radial-gradient(ellipse at 24% 48%, rgba(6, 9, 13, 0.84) 0%, rgba(6, 9, 13, 0.32) 56%, rgba(6, 9, 13, 0.56) 100%),
-    linear-gradient(180deg, rgba(6, 9, 13, 0.68) 0%, rgba(6, 9, 13, 0.14) 36%, rgba(6, 9, 13, 0.72) 100%),
+    radial-gradient(ellipse at 50% 30%, rgba(16, 185, 129, 0.08) 0%, rgba(6, 9, 13, 0.72) 55%, rgba(4, 6, 9, 0.94) 100%),
+    linear-gradient(180deg, rgba(6, 9, 13, 0.78) 0%, rgba(6, 9, 13, 0.25) 45%, rgba(4, 6, 9, 0.94) 100%),
     url('/art/lounge-bg.webp');
   background-size: cover;
-  background-position: center right;
+  background-position: center center;
+}
+
+.shinobi-backdrop {
+  background-color: #070509;
+  background-image:
+    radial-gradient(ellipse at 50% 28%, rgba(225, 29, 72, 0.22) 0%, rgba(15, 10, 18, 0.85) 56%, #050609 100%),
+    linear-gradient(180deg, rgba(6, 9, 13, 0.72) 0%, rgba(12, 8, 14, 0.35) 50%, rgba(4, 6, 9, 0.96) 100%),
+    url('/art/lounge-bg.webp');
+  background-size: cover;
+  background-position: center center;
 }
 
 .table-arena-bg {
@@ -85,50 +106,66 @@ textarea {
   background: linear-gradient(180deg, rgba(16, 21, 28, 0.94) 0%, rgba(8, 11, 15, 0.97) 100%);
   border: 1px solid var(--border-steel);
   box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.58),
+    0 12px 28px rgba(0, 0, 0, 0.56),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .brass-frame {
-  background: linear-gradient(180deg, rgba(22, 27, 33, 0.96) 0%, rgba(10, 13, 18, 0.98) 100%);
+  background: linear-gradient(180deg, rgba(22, 27, 34, 0.96) 0%, rgba(10, 13, 18, 0.98) 100%);
   border: 1px solid var(--border-brass);
   box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.65),
+    0 16px 38px rgba(0, 0, 0, 0.65),
     inset 0 1px 0 rgba(253, 230, 138, 0.14);
 }
 
-/* Tactile Embossed Controls */
+/* Tactile Embossed Game Triggers */
 .btn-gold {
-  background: linear-gradient(180deg, #F6CE6E 0%, #D99B26 52%, #B57B14 100%);
-  color: #0B0D10;
+  background: linear-gradient(180deg, #FFE082 0%, #E5A928 48%, #B57B14 100%);
+  color: #090C10;
   border: 1px solid #FDE68A;
   box-shadow:
-    0 10px 28px rgba(217, 155, 38, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+    0 5px 0 #7C4F08,
+    0 12px 28px rgba(217, 155, 38, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
 }
 
 .btn-gold:hover:not(:disabled) {
   filter: brightness(1.06);
   transform: translateY(-2px);
   box-shadow:
-    0 14px 34px rgba(217, 155, 38, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    0 7px 0 #7C4F08,
+    0 16px 34px rgba(217, 155, 38, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68);
+}
+
+.btn-gold:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    0 2px 0 #7C4F08,
+    0 6px 14px rgba(217, 155, 38, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .btn-emerald {
   background: linear-gradient(180deg, #34D399 0%, #059669 100%);
-  color: #041D14;
+  color: #031B12;
   border: 1px solid #A7F3D0;
   box-shadow:
-    0 10px 26px rgba(16, 185, 129, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.38);
-  transition: transform 0.16s ease, filter 0.16s ease;
+    0 4px 0 #065F46,
+    0 10px 24px rgba(16, 185, 129, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
 }
 
 .btn-emerald:hover:not(:disabled) {
   filter: brightness(1.06);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
+}
+
+.btn-emerald:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #065F46, 0 6px 14px rgba(16, 185, 129, 0.25);
 }
 
 .btn-crimson {
@@ -136,8 +173,15 @@ textarea {
   color: #FFFFFF;
   border: 1px solid #FDA4AF;
   box-shadow:
-    0 10px 28px rgba(225, 29, 72, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    0 4px 0 #881337,
+    0 10px 26px rgba(225, 29, 72, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.btn-crimson:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #881337;
 }
 
 @keyframes slowOrbitCw {
@@ -171,6 +215,29 @@ textarea {
   animation: invalidCardShake 0.32s ease both;
 }
 
+@keyframes packGlowPulse {
+  0%, 100% {
+    box-shadow: 0 0 24px rgba(246, 206, 110, 0.38), 0 18px 36px rgba(0, 0, 0, 0.72);
+  }
+  50% {
+    box-shadow: 0 0 46px rgba(246, 206, 110, 0.78), 0 18px 40px rgba(0, 0, 0, 0.8);
+  }
+}
+
+.animate-pack-glow {
+  animation: packGlowPulse 2.2s ease-in-out infinite;
+}
+
+@keyframes clashBeamFlash {
+  0% { opacity: 0; transform: scale(0.6); }
+  35% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+.animate-clash-beam {
+  animation: clashBeamFlash 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .holo-sheen {
   background-image: linear-gradient(
     125deg,
@@ -196,10 +263,9 @@ textarea {
   animation: tableImpactShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
-/* Compatibility alias so any modal/panel uses polished opaque glass */
 .royale-panel {
   background: linear-gradient(180deg, rgba(18, 24, 31, 0.95) 0%, rgba(9, 13, 18, 0.98) 100%);
-  border: 1px solid rgba(229, 185, 92, 0.22);
+  border: 1px solid rgba(229, 185, 92, 0.24);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 

@@ -1,0 +1,1218 @@
+################################################################################################
+#                                                                                              #
+#           UNO: SHADOW ROYALE & SHINOBI CLASH: RPS TCG — MASTER ENCYCLOPEDIA (v5.0)          #
+#                                                                                              #
+#  Complete Technical, Gameplay, Visual, Audio, Networking, Responsive UX & Operations Manual  #
+#                                                                                              #
+################################################################################################
+
+PROJECT CODENAME      : SHADOW PROTOCOL ARCADE (UNO: SHADOW ROYALE + SHINOBI CLASH TCG)
+PRODUCTION LIVE URL   : https://shadow-protocol-bc7.pages.dev
+GITHUB REPOSITORY     : https://github.com/pasha804/shadow-protocol (branch: main)
+CLOUDFLARE PAGES PROJ : shadow-protocol (Account ID: 67ec86d7e5342b8d5434f0ab21ed93e1)
+SUPABASE PROJECT URL  : https://idcxkegtirqpqywrhdtl.supabase.co
+SHINOBI 59-CARD CDN   : https://cdn.jsdelivr.net/gh/pasha804/shadow-protocol@600f3e7/public/cards/rps/
+INFRASTRUCTURE COST   : $0.00 / month (100% Free-Tier Cloud & Edge Stack)
+FRONTEND STACK        : React 19 + TypeScript 5.8 + Vite 6 + motion/react + HTML5 Canvas + Web Audio
+MULTIPLAYER & VOICE   : Supabase Realtime (Broadcast & Presence) + Native WebRTC Full-Mesh Voice
+SUPPORTED VIEWPORTS   : Mobile Touch (360px - 767px, 100dvh) & Desktop/Tablet (768px - 3840px)
+AUTOMATED QA SUITE    : Vitest 3 (5 Test Files / 19 Unit Tests) + Dual-Viewport Playwright E2E
+
+TABLE OF CONTENTS
+  01. Vision, Product Philosophy & Zero-AI-Slop Engineering Principles
+  02. Complete Repository & Source Code Inventory (Verified Line Counts)
+  03. UNO: Shadow Royale — Complete Ruleset, Deck Composition & State Machine
+  04. UNO: Shadow Royale — Chaos Arsenal, Stacking Hierarchy & Tactical AI Heuristics
+  05. UNO: Shadow Royale — Multi-Winner Podium Ranking & Level-Gated Hint Engine
+  06. Shinobi Clash: RPS TCG — Elemental Combat Formula, 3-Phase 3D Clash & Smart Bot
+  07. Shinobi Clash: RPS TCG — Complete 59-Card Master Encyclopedia & Stat Compendium
+  08. Unified Cross-Game Meta Economy — Royale Coins, XP Progression & Booster Pack Gacha
+  09. Real-Game UI Shell & Dual-Viewport Responsive Architecture (Mobile vs Desktop)
+  10. Visual Direction, Design Tokens, CSS Keyframes, Particles & Card Rendering
+  11. Procedural Zero-Asset Web Audio Synthesizer Specification
+  12. Multiplayer Networking — Supabase PostgreSQL, Realtime Channels & Host Redaction
+  13. Peer-to-Peer Group Voice Chat — WebRTC Mesh, STUN Traversal, VAD & Silence Card
+  14. Security, Privacy, Anti-Peek Redaction & Agent Profile Hygiene
+  15. Build Pipeline, Vite Chunking, Asset Optimization & Cloudflare Pages Deployment
+  16. Automated Testing Matrix — Vitest Unit Suite & Dual-Viewport Playwright E2E
+  17. Free-Tier Capacity Envelope, Real-World Possibilities & Hard Technical Limits
+  18. Troubleshooting Runbook & v6.0 Expansion Roadmap
+
+================================================================================================
+SECTION 01 :: VISION, PRODUCT PHILOSOPHY & ZERO-AI-SLOP ENGINEERING PRINCIPLES
+================================================================================================
+
+1.1 DUAL-GAME ARCADE CONCEPT
+UNO: Shadow Royale & Shinobi Clash TCG is not a generic web app wrapper or a marketing landing
+page with a mini-game bolted underneath. It is engineered from the ground up as a cohesive,
+full-viewport dual-game arcade hub inspired by the polish and tactile immediacy of modern
+mobile/PC card games (UNO! Mobile, Balatro, Marvel Snap, Clash Royale).
+
+Players enter a single unified Game Shell where:
+  - Every action feels immediate, physical, and responsive (spring physics, 3D card flips,
+    particle bursts, screen impact shake, synthesized sound effects).
+  - Both games share ONE persistent Agent Identity (Codename, Custom Uploaded Photo or Crest,
+    Suit Color, Card Back Sleeve, XP Level, Rank Title, Win Record, Royale Coins, and Shinobi
+    Collection).
+  - Winning or completing matches in UNO: Shadow Royale directly fuels Shinobi Clash by
+    awarding Royale Coins that tear open glowing 3-Card Shinobi Booster Packs.
+  - Friends can jump into live Online Squad Rooms with zero account sign-up friction via a
+    6-character room code or 1-click invite link (?room=XXXXXX), complete with real-time
+    group text chat, global world chat, and live WebRTC peer-to-peer group voice chat.
+
+1.2 ELIMINATING 'AI SLOP' DESIGN PATTERNS
+During v4 -> v5 forensic review, we audited every visual cliché that makes web games feel
+AI-generated and systematically eradicated them:
+  [REMOVED] Generic SaaS marketing headlines ('COMMAND THE FELT. SHATTER THE HAND.')
+  [REMOVED] Clipped top website navigation bars that overflow off 390px phone screens
+  [REMOVED] Giant stacked form boxes pushing playable game triggers below the fold
+  [REMOVED] Generic neon-purple gradients and floating SVG decorative blobs
+  [ADDED]   Full-viewport 100dvh Game Shell with slim Top Status Strip (Profile + Coins + Live
+            Online Counter + Audio) and a 5-icon Native Bottom Game Navigation Dock
+  [ADDED]   Interactive Game Cartridge Switcher toggling live between UNO Royale and Shinobi
+            Clash right on the main stage with real interactive cards
+  [ADDED]   Tactile 3D beveled arcade triggers with bottom depth shadows and press-travel
+  [ADDED]   True dual-geometry responsive UNO Table so 390px mobile phones have zero
+            opponent-on-deck collisions and 100% full-width touch hands
+
+1.3 SIX-PILLAR AUTONOMOUS ENGINEERING DISCIPLINE
+  Pillar 1 — Spec & TDD First: Every rule change (continuous multi-winner ranking, level-gated
+             hints, 1.45x RPS elemental combat, Booster Pack guaranteed foil slot, coin rewards)
+             was locked behind Vitest automated tests before UI integration.
+  Pillar 2 — Pure Deterministic Reducers: Core game engines (unoRules.ts, rpsEngine.ts) are
+             100% pure TypeScript functions with zero DOM or network side effects, enabling
+             deterministic replay, unit testing, and clean host-authoritative multiplayer.
+  Pillar 3 — Modular Chunk Separation: Vite manualChunks isolate React, motion/react,
+             Supabase, UNO engine, Shinobi RPS (59 cards), Lobby, Table, and Modals.
+  Pillar 4 — Zero-Asset Procedural Audio: All 9 game SFX are synthesized live via Web Audio
+             API oscillators and noise buffers (0 bytes of MP3/WAV network overhead).
+  Pillar 5 — Hardware-Accelerated Compositing: Animations run exclusively on GPU transform
+             and opacity properties via motion/react springs and CSS keyframes.
+  Pillar 6 — Dual-Viewport Live Verification: Every production deployment is verified on the
+             live Cloudflare Pages URL in BOTH Desktop (1366x820) and Mobile (390x844 touch).
+
+================================================================================================
+SECTION 02 :: COMPLETE REPOSITORY & SOURCE CODE INVENTORY (VERIFIED LINE COUNTS)
+================================================================================================
+
+Every TypeScript, React TSX, and CSS source module currently powering the production build:
+
+MODULE PATH                                              |  LINES | PRIMARY RESPONSIBILITY
+------------------------------------------------------------------------------------------------
+src/App.tsx                                              |    691 | Top-level orchestrator: game switcher, host timers, bot AI loop, rewards & comms
+src/audio/unoSound.ts                                    |    126 | Zero-MB procedural Web Audio API sound synthesizer (9 distinct audio cues)
+src/data/rpsCards.ts                                     |    112 | Master catalog of all 59 authentic Shinobi RPS cards + jsDelivr WebP CDN URLs
+src/engine/__tests__/hintsAndProfile.test.ts             |     23 | Unit tests verifying Level 1-2 hint eligibility & Level 3+ permanent lock
+src/engine/__tests__/progression.test.ts                 |     18 | Unit tests verifying XP progression curve & match XP bonuses
+src/engine/__tests__/rpsEngine.test.ts                   |     82 | Unit tests verifying 59 cards, 1.45x clash, BO5 flow, Booster Packs & Coins
+src/engine/__tests__/unoAi.test.ts                       |     50 | Unit tests verifying tactical UNO bot stacking & legal move selection
+src/engine/__tests__/unoRules.test.ts                    |    230 | Unit tests verifying UNO legality, stacking, Duel, Swap, UNO catch & podiums
+src/engine/progression.ts                                |     59 | XP leveling curve, 9 rank titles, and post-match XP calculation formula
+src/engine/rpsEngine.ts                                  |    240 | Shinobi 1.45x clash resolver, BO5 reducer, smart AI, Booster Packs & Coin economy
+src/engine/unoAi.ts                                      |     84 | Tactical UNO bot decision engine (penalty stacking, target focus, suit selection)
+src/engine/unoRules.ts                                   |    780 | Pure deterministic UNO rules engine, continuous multi-winner podium & redaction
+src/index.css                                            |    285 | Design tokens, 100dvh lock, tactile 3D button bevels, clash & pack keyframes
+src/main.tsx                                             |     10 | React 19 strict-mode root mounting & global CSS import
+src/network/networkAdapter.ts                            |     32 | Abstract multiplayer transport interfaces & PresencePeer definitions
+src/network/supabaseAdapter.ts                           |    108 | Supabase Realtime Broadcast + Presence adapter for Online Squad Rooms
+src/network/supabaseClient.ts                            |    229 | Supabase PostgreSQL client, local profile cache, rooms & leaderboard CRUD
+src/network/voiceMesh.ts                                 |    260 | WebRTC full-mesh P2P voice manager, STUN ICE, AnalyserNode VAD & Silence mute
+src/network/worldChat.ts                                 |     74 | Global World Chat lounge channel (uno_world_lounge_v1) & live online counter
+src/types/uno.ts                                         |    212 | Core TypeScript interfaces: UnoCard, UnoMatchState, PlayerProfile, HouseRules
+src/ui/components/ActionBurstOverlay.tsx                 |    322 | Animated card-missile barrages, Sword Duel clash overlays & UNO banners
+src/ui/components/ProfileModal.tsx                       |    626 | Safe codename editor, 96x96 WebP photo uploader, 6 crests & hints toggle
+src/ui/components/RpsArena.tsx                           |   1503 | Shinobi Clash 3-Phase 3D Battle Arena, Interactive Booster Packs & 59-Card Vault
+src/ui/components/TableCommsBar.tsx                      |    439 | Dual Table/World chat drawer + always-visible Voice dock (desktop & inline mobile)
+src/ui/components/TableParticles.tsx                     |    134 | Hardware-accelerated HTML5 2D Canvas ambient embers & impact burst particle engine
+src/ui/components/UnoCard.tsx                            |    500 | Vector-crisp embossed UNO Classic & Chaos card renderer with 4 metallic backs
+src/ui/components/UnoLobby.tsx                           |   1763 | Zero-slop Full-Viewport AAA Game Hub Shell + Dual-Game Cartridge + Bottom Dock
+src/ui/components/UnoTable.tsx                           |   1543 | Dual-geometry UNO table (Compact Mobile Rail + Full-Width Hand vs Wide Desktop)
+src/ui/components/UnoVictoryModal.tsx                    |    236 | Multi-winner 1st/2nd/3rd/4th podium modal with XP bar & Royale Coins payout
+src/ui/hooks/useViewport.ts                              |     38 | Reactive viewport geometry hook (isMobile < 768px, isCompact)
+src/vite-env.d.ts                                        |      1 | Application module
+------------------------------------------------------------------------------------------------
+TOTAL VERIFIED SOURCE CODE LINES                         |  10810 | Across 31 modular source files
+
+================================================================================================
+SECTION 03 :: UNO: SHADOW ROYALE — COMPLETE RULESET, DECK COMPOSITION & STATE MACHINE
+================================================================================================
+
+3.1 DECK MODES & EXACT CARD COUNTS
+UNO: Shadow Royale supports two selectable decks configured in HouseRules.deckMode:
+
+A) CLASSIC 108 DECK (deckMode = 'classic'):
+  Per Suit (Red, Blue, Green, Yellow — 4 Suits):
+    - Number '0'          : 1 copy  x 4 suits =  4 cards
+    - Numbers '1' to '9'  : 2 copies x 9 x 4  = 72 cards
+    - Skip (🚫)           : 2 copies x 4 suits =  8 cards
+    - Reverse (⇄)         : 2 copies x 4 suits =  8 cards
+    - Draw +2             : 2 copies x 4 suits =  8 cards
+  Wild Suit:
+    - Classic Wild        : 4 copies           =  4 cards
+    - Wild Draw +4        : 4 copies           =  4 cards
+  --------------------------------------------------------
+  CLASSIC DECK TOTAL                           = 108 cards
+
+B) ROYALE CHAOS DECK (deckMode = 'chaos' — Default):
+  Includes all 108 Classic cards PLUS 16 high-impact Chaos Tactical Cards:
+    - Wild +6 Overload    : 2 copies (Highest penalty tier; launches 6 card missiles)
+    - Wild +3 Surge       : 2 copies (Mid-tier stackable wild draw)
+    - Sword Duel (⚔️)     : 3 copies (Head-to-head top-deck clash; loser draws +2)
+    - Swap Hands (🤝)     : 3 copies (Instantly trade your entire hand with target seat)
+    - Silence Seal (🔇)   : 3 copies (Mutes target's squad chat & WebRTC mic for 1 round)
+    - Wild Reverse (🌪️)   : 3 copies (Changes active color AND reverses turn order)
+  --------------------------------------------------------
+  CHAOS ROYALE DECK TOTAL                      = 124 cards
+
+3.2 OPENING DEAL & SAFE START CARD
+  - Each active seat receives exactly 7 cards dealt via Fisher-Yates unbiased shuffle.
+  - The opening discard card is guaranteed to be a standard colored non-wild number card so
+    the opening suit is unambiguous and fair on Turn 1.
+  - Whenever drawPile empties, all cards in discardPile except the top face-up card are
+    automatically reshuffled into a fresh drawPile so a match can never stall.
+
+3.3 TURN LEGALITY MATRIX (canPlayCard)
+  Case 1 — Incoming Penalty Stack Active (pendingDrawCount > 0):
+    - If rules.stackingEnabled is FALSE: NO card may be played; player must tap DECK to
+      absorb the full pendingDrawCount penalty.
+    - If rules.stackingEnabled is TRUE: Player may ONLY play a Draw card whose Penalty Tier
+      is greater than or equal to pendingDrawMinTier:
+        Tier 1: draw2  (+2)
+        Tier 2: wild3  (+3)
+        Tier 3: wild4  (+4)
+        Tier 4: wild6  (+6)
+      Playing a valid stack adds its value to pendingDrawCount, raises pendingDrawMinTier to
+      that card's tier, updates activeColor (if wild), and passes the accumulated bomb to the
+      next active seat!
+  Case 2 — Post-Draw Window (lastDrawnPlayableCardId !== null):
+    - Player just drew a matching card. They may ONLY play that exact drawn card OR click
+      'KEEP DRAWN CARD & PASS' (pass_turn).
+  Case 3 — Standard Open Turn (pendingDrawCount === 0):
+    - Any Wild card (card.color === 'wild') is ALWAYS playable.
+    - Any colored card matching matchState.activeColor is playable.
+    - Any colored card matching the top discard card's value (number or action) is playable.
+
+3.4 HOUSE RULES CONFIGURATION
+  - stackingEnabled  (boolean, default: true)   : Enables escalating +2 -> +3 -> +4 -> +6 chains
+  - drawUntilMatch   (boolean, default: false)  : Draws cards automatically until a match appears
+  - sevenZeroSwap    (boolean, default: false)  : Playing 7 swaps hands with chosen target; 0 rotates all hands
+  - turnTimeSec      (15 | 25, default: 25)     : Per-turn countdown before auto-draw/pass timeout
+  - targetPlayers    (2 | 3 | 4, default: 4)    : Total table seats (bots fill empty online seats)
+  - botDifficulty    ('casual' | 'tactical')    : Tactical bots protect UNO threats & optimize colors
+  - cardBack         ('gold'|'carbon'|'crimson'|'cobalt'): Persistent metallic card back skin
+
+================================================================================================
+SECTION 04 :: UNO: SHADOW ROYALE — CHAOS ARSENAL, STACKING HIERARCHY & TACTICAL AI HEURISTICS
+================================================================================================
+
+4.1 CHAOS CARD DEEP-DIVE MECHANICS
+
+  [1] WILD +6 OVERLOAD (value: 'wild6', Tier 4)
+      - Changes table activeColor to player's chosen suit.
+      - Adds +6 to pendingDrawCount and locks pendingDrawMinTier = 4.
+      - Can ONLY be stacked by another Wild +6 Overload!
+      - Triggers table impact screen shake, red particle explosion, and 6 sequential missile
+        card animations flying from the center deck into the victim's seat.
+
+  [2] WILD +3 SURGE (value: 'wild3', Tier 2)
+      - Bridges the gap between Classic +2 and Wild +4.
+      - Can counter a +2 stack and escalates the minimum counter tier to 2 (+3, +4, or +6).
+
+  [3] SWORD DUEL (value: 'duel')
+      - Player chooses an active suit AND a rival seat (auto-targets in 2-player matches).
+      - Both the challenger and the target reveal a hidden Duel Power value (drawn from deck).
+      - Higher value wins the clash; loser immediately absorbs +2 penalty cards.
+      - Fires metallic sword-clash sound effect (playDuelClang) and Sword Duel burst overlay.
+
+  [4] SWAP HANDS (value: 'swap_hands')
+      - Player chooses an active suit AND any active rival seat.
+      - Both players' entire hand arrays swap instantaneously!
+      - Tactical goldmine: If you hold 8 cards and a rival has 1 card left, playing Swap Hands
+        immediately steals their 1-card victory position and hands them your 8-card stack!
+
+  [5] SILENCE SEAL (value: 'silence')
+      - Player chooses an active suit AND a rival seat.
+      - Sets target.silencedRounds = 1.
+      - On the target's client, squad text input is disabled AND VoiceMeshManager executes
+        setForcedSilence(true), muting their live WebRTC microphone track for 1 full round!
+
+  [6] WILD REVERSE (value: 'wild_reverse')
+      - Changes activeColor AND flips table turn direction (+1 <-> -1).
+      - In 2-player matches (or when only 2 active seats remain in a 4P podium), acts like a
+        Skip + Wild, granting the player an immediate bonus turn!
+
+4.2 TACTICAL AI ENGINE (src/engine/unoAi.ts)
+Bot turns are intentionally paced for human readability (App.tsx):
+  - Normal Bot Turn       : 2,200 ms delay (shows glowing 'THINKING...' / 'PLAYING...' badge)
+  - After Heavy Chaos Hit : 2,750 ms delay (gives human players time to enjoy +4/+6/Duel VFX)
+  - Spectator Fast-Forward: 1,150 ms delay once the local human has already finished #1/#2
+
+AI Card Scoring Heuristics:
+  1. Penalty Counter Survival: If pendingDrawCount > 0, AI immediately plays its lowest-tier
+     legal stacking card to deflect the bomb rather than absorbing cards.
+  2. Threat Targeting: For Swap Hands, Sword Duel, Silence, and 7-Swap, AI always targets the
+     active opponent with the FEWEST remaining cards (especially anyone sitting on 1-2 cards).
+  3. UNO Catch Reflex: Bots periodically scan unoVulnerablePlayerId (45% chance per turn) and
+     shout CATCH UNO (+2) if a human forgets to tap UNO before dropping to 1 card.
+  4. Suit Optimization: When choosing a Wild color, AI counts all colored cards remaining in
+     its hand and selects its highest-frequency suit to maximize follow-up chain combos.
+
+================================================================================================
+SECTION 05 :: UNO: SHADOW ROYALE — MULTI-WINNER PODIUM RANKING & LEVEL-GATED HINT ENGINE
+================================================================================================
+
+5.1 CONTINUOUS MULTI-WINNER PODIUM (finishOrder)
+In v4, we redesigned match termination per direct user feedback:
+  - Previously, a 4-player UNO match terminated immediately when Seat #1 hit 0 cards (~25s).
+  - Now, UnoMatchState maintains `finishOrder: string[]`.
+  - When a player empties their hand:
+      1. Their ID is appended to `finishOrder` (earning 1st, 2nd, or 3rd place).
+      2. `advanceSeatIndex` automatically skips all IDs present in `finishOrder`.
+      3. If >= 2 active players still hold cards, matchState.phase stays 'active' and play
+         continues smoothly until only 1 unfinished seat remains.
+      4. Once <= 1 active player remains, the final seat is ranked last, phase flips to
+         'ended', and UnoVictoryModal renders the full 🥇 1ST / 🥈 2ND / 🥉 3RD / #4TH podium.
+  - Early Finisher Convenience: If the local human player finishes #1 or #2 early in a 4-player
+    match, a clean brass banner appears in the hand tray ('YOU FINISHED #1!') with a
+    `SKIP TO PODIUM` button (dispatching `{ type: 'finish_now' }`) if they don't want to watch
+    the remaining bots finish.
+
+5.2 LEVEL-GATED PLAYABLE CARD HINTS (shouldShowPlayableHints)
+Implemented in `src/engine/unoRules.ts` and tested in `hintsAndProfile.test.ts`:
+  - Formula: `shouldShowPlayableHints(level, hintsDisabled) = level <= 2 && !hintsDisabled`
+  - Levels 1 & 2 (New Operatives): Playable cards elevate slightly with a soft gold rim so
+    beginners learn suit/value/stack matching intuitively. A toggle button (`HINTS: ON / OFF`)
+    appears right on the Table Top HUD AND inside ProfileModal so players can turn hints off
+    immediately if they prefer pure skill mode.
+  - Level 3+ (Pro Operatives): Playable hints are PERMANENTLY LOCKED OFF (`PRO • NO HINTS`).
+    All cards render at uniform brightness. Tapping an illegal card triggers a crisp tactile
+    horizontal shake (`animate-invalid-shake`), a soft buzz SFX, and a brief guidance pill.
+
+================================================================================================
+SECTION 06 :: SHINOBI CLASH: RPS TCG — ELEMENTAL COMBAT FORMULA, 3-PHASE 3D CLASH & SMART BOT
+================================================================================================
+
+6.1 CORE BEST-OF-5 BATTLE STRUCTURE
+  - Each player brings a custom 5-card Shinobi Squad drafted from the 59-Card Vault (or
+    auto-drafted via `buildBalancedDeck`: 1 Mythic/Legendary + 1 Rare + 2 Uncommon + 1 Common).
+  - Each round, both players simultaneously select 1 card from their remaining hand and press
+    `LOCK & STRIKE`. Used cards are consumed for the remainder of the match.
+  - First player to reach 3 Round Wins (or highest score after all 5 rounds) wins the match.
+
+6.2 ELEMENTAL ADVANTAGE & EFFECTIVE POWER FORMULA
+  Elemental Triangle:
+    - ROCK     (✊, #EF4444)  BEATS  SCISSORS (✌️, #22C55E)
+    - SCISSORS (✌️, #22C55E)  BEATS  PAPER    (✋, #3B82F6)
+    - PAPER    (✋, #3B82F6)  BEATS  ROCK     (✊, #EF4444)
+
+  Exact Math (`resolveRpsClash` in `src/engine/rpsEngine.ts`):
+    1. Determine Elemental Advantage Multiplier:
+         mult = 1.45   if your card's element beats the opponent's element
+         mult = 1.00   otherwise (tie or disadvantage)
+    2. Compute Effective Clash Power:
+         effectivePower = Math.round((card.power + card.attackDmg) * mult)
+    3. Winner Resolution:
+         - Higher effectivePower wins the round.
+         - Tiebreaker: If effectivePower is equal, higher base HP wins.
+         - Exact tie on both effectivePower and HP results in a Round Draw.
+    4. Combat Damage Popup Calculation:
+         damageDealt = Math.round(winnerCard.attackDmg * (hasElementAdvantage ? 1.5 : 1.0))
+
+  Strategic Example (Verified in Unit Test):
+    - Kaguya Otsutsuki (Rare PAPER, Power 10,750, Attack 1,050) vs
+      Madara Uchiha Six Paths (Legendary ROCK, Power 13,800, Attack 1,450).
+    - Without element bonus, Madara's raw power (15,250) crushes Kaguya (11,800).
+    - Because PAPER beats ROCK, Kaguya receives 1.45x -> Effective Power 17,110 > 15,250!
+    - Result: Tactical elemental reads beat raw rarity spam every single time!
+
+6.3 3-PHASE DRAMATIC 3D CLASH ANIMATION PIPELINE
+  Phase 1 — SUSPENSE SPIN (0ms -> 620ms):
+    - Both locked cards enter the center clash stage face-down with glowing gold/crimson
+      borders spinning continuously on rotateY(0 -> 360deg) while `playCardSnap()` fires.
+  Phase 2 — IMPACT FLIP & ELEMENTAL BEAM (620ms -> 2050ms):
+    - Cards flip face-up simultaneously using spring physics (`rotateY: ±90deg -> 0deg`).
+    - Radial impact flash (`animate-clash-beam`) illuminates gold (Player Win) or crimson
+      (Rival Win), screen shakes (`animate-table-shake`), `playDuelClang()` chimes,
+      floating `-XXXX DMG` badge pops in the center, and defeated card dims with grayscale.
+  Phase 3 — ROUND COMMIT (2050ms):
+    - Round score orb ignites, consumed cards clear from hands, and match advances to Round N+1
+      (or concludes with Victory Fanfare + Shared XP & Royale Coins payout).
+
+6.4 ONLINE 1v1 REALTIME RPS SYNC
+  - Uses dedicated Supabase Realtime channel `rps_clash_room:<CODE>`.
+  - Presence tracks `{ id, name, deckIds }` so both players immediately see when rival joins.
+  - Host broadcasts `rps_start` with synchronized decks and matchId.
+  - Each round, players lock cards secretly via `rps_lock`; the clash animation fires only
+    after BOTH `myLockedCardId` and `rivalLockedCardId` arrive, ensuring fair simultaneous reveal!
+
+================================================================================================
+SECTION 07 :: SHINOBI CLASH: RPS TCG — COMPLETE 59-CARD MASTER ENCYCLOPEDIA & STAT COMPENDIUM
+================================================================================================
+
+Total Verified Collectible Cards in Production Catalog: 59 unique cards
+Asset Delivery: 360px optimized WebP (1.46 MB total across all 59 cards; ~24 KB avg/card)
+Immutable CDN Base: https://cdn.jsdelivr.net/gh/pasha804/shadow-protocol@600f3e7/public/cards/rps/
+
+7.1 RARITY & ELEMENT DISTRIBUTION
+  Rarity Breakdown:
+    - MYTHIC     :  5 cards
+    - LEGENDARY  :  4 cards
+    - RARE       :  9 cards
+    - UNCOMMON   : 16 cards
+    - COMMON     : 25 cards
+  Element Breakdown:
+    - ROCK       : 17 cards
+    - PAPER      : 20 cards
+    - SCISSORS   : 22 cards
+
+7.2 COMPLETE 59-CARD STAT COMPENDIUM
+
+ID     | RARITY    | ELEM     |     HP |  POWER |  DMG | EFF(1.45x) | CARD NAME & SIGNATURE ATTACK
+--------------------------------------------------------------------------------------------------------------------
+rps_01 | MYTHIC    | SCISSORS |  14600 |  13300 | 1340 |      21228 | HYUGA CLAN • BYAKUGAN PULSE — [Gentle Fist Astral Pulse]
+rps_02 | MYTHIC    | PAPER    |  14800 |  13500 | 1380 |      21576 | UZUMAKI CLAN • SEALING VORTEX — [Crimson Sealing Chains]
+rps_03 | MYTHIC    | ROCK     |  15100 |  13800 | 1420 |      22069 | SENJU CLAN • PRIMORDIAL WOOD — [Primordial Nature Surge]
+rps_04 | MYTHIC    | PAPER    |  15500 |  14200 | 1490 |      22750 | OTSUTSUKI CLAN • CELESTIAL VOID — [Truth-Seeker Void Rift]
+rps_05 | MYTHIC    | SCISSORS |  14900 |  13600 | 1400 |      21750 | UCHIHA CLAN • CRIMSON ECLIPSE — [Eclipse & Susanoo Aura]
+rps_06 | LEGENDARY | ROCK     |  15000 |  13800 | 1450 |      22112 | MADARA UCHIHA • SIX PATHS — [Infinite Tsukuyomi Orb]
+rps_07 | LEGENDARY | SCISSORS |  14400 |  13100 | 1340 |      20938 | SASUKE UCHIHA • RINNEGAN — [Indra's Arrow Lightning]
+rps_08 | LEGENDARY | SCISSORS |  14500 |  13200 | 1350 |      21098 | NARUTO UZUMAKI • SIX PATHS — [Six Paths Rasenshuriken]
+rps_09 | LEGENDARY | ROCK     |  14300 |  13000 | 1320 |      20764 | HASHIRAMA SENJU • GOD OF SHINOBI — [Sage Art: Wood Golem]
+rps_10 | RARE      | PAPER    |  12100 |  10750 | 1050 |      17110 | KAGUYA OTSUTSUKI • RABBIT GODDESS — [Expansive Truth-Seeker]
+rps_11 | RARE      | SCISSORS |  11600 |  10300 |  990 |      16370 | SASUKE UCHIHA • MANGEKYOU — [Amaterasu Flames]
+rps_12 | RARE      | PAPER    |  12500 |  11100 | 1080 |      17661 | OBITO UCHIHA • TEN-TAILS — [Truth-Seeking Orbs]
+rps_13 | RARE      | ROCK     |  12800 |  11400 | 1120 |      18154 | MADARA UCHIHA • EDO TENSEI — [Shattered Heaven Meteor]
+rps_14 | RARE      | SCISSORS |  12900 |  11500 | 1130 |      18314 | MINATO NAMIKAZE • FLYING RAIJIN — [Flying Raijin: Guiding Thunder]
+rps_15 | RARE      | SCISSORS |  11500 |  10200 |  980 |      16211 | NARUTO UZUMAKI • KCM — [Planetary Rasengan]
+rps_16 | RARE      | SCISSORS |  12400 |  11000 | 1060 |      17487 | ITACHI UCHIHA • SUSANOO — [Totsuka Blade Slash]
+rps_17 | RARE      | PAPER    |  12000 |  10700 | 1020 |      16994 | NAGATO • SIX PATHS — [Chibaku Tensei]
+rps_18 | UNCOMMON  | SCISSORS |   9450 |   8150 |  790 |      12963 | MINATO NAMIKAZE • YELLOW FLASH — [Flying Raijin: Level 2]
+rps_19 | RARE      | ROCK     |  12200 |  10800 | 1040 |      17168 | HASHIRAMA SENJU • FIRST HOKAGE — [Wood Dragon Jutsu]
+rps_20 | UNCOMMON  | ROCK     |   9000 |   7600 |  720 |      12064 | TSUNADE • FIFTH HOKAGE — [Heavenly Foot of Pain]
+rps_21 | UNCOMMON  | SCISSORS |   8800 |   7500 |  710 |      11904 | ROCK LEE • DRUNKEN FIST — [Drunken Fist Strike]
+rps_22 | UNCOMMON  | PAPER    |   8900 |   7700 |  740 |      12238 | ITACHI UCHIHA • AKATSUKI — [Tsukuyomi: Crow Illusion]
+rps_23 | UNCOMMON  | PAPER    |   9050 |   7650 |  730 |      12151 | GAARA • KAZEKAGE — [Sand Tsunami]
+rps_24 | UNCOMMON  | ROCK     |   9100 |   7800 |  760 |      12412 | JIRAIYA • TOAD SAGE — [Massive Rasengan]
+rps_25 | UNCOMMON  | PAPER    |   9100 |   7900 |  760 |      12557 | SHIKAMARU NARA • SHADOW MASTER — [Shadow Possession Bind]
+rps_26 | UNCOMMON  | ROCK     |   9300 |   8000 |  780 |      12731 | MIGHT GUY • EIGHT GATES — [Hirudora]
+rps_27 | UNCOMMON  | ROCK     |   9600 |   8300 |  810 |      13210 | PAIN • DEVA PATH — [Almighty Push]
+rps_28 | UNCOMMON  | SCISSORS |   8400 |   7300 |  690 |      11586 | KAKASHI HATAKE • SHARINGAN — [Lightning Blade]
+rps_29 | UNCOMMON  | PAPER    |   9200 |   7750 |  750 |      12325 | OROCHIMARU • SANNIN — [Summoning: Manda]
+rps_30 | UNCOMMON  | PAPER    |   9150 |   7850 |  770 |      12499 | KONAN • PAPER ANGEL — [Dance of the Shikigami]
+rps_31 | UNCOMMON  | ROCK     |   8600 |   7400 |  710 |      11760 | SASUKE UCHIHA • CURSE MARK — [Chidori: Dark Lightning]
+rps_32 | UNCOMMON  | PAPER    |   9800 |   8500 |  840 |      13543 | TOBIRAMA SENJU • SECOND HOKAGE — [Water Dragon Blast]
+rps_33 | UNCOMMON  | SCISSORS |   9700 |   8400 |  820 |      13369 | KILLER BEE • EIGHT-TAILS — [Lariat: Eight-Tails]
+rps_34 | UNCOMMON  | SCISSORS |   8500 |   7200 |  680 |      11426 | NARUTO UZUMAKI • SAGE MODE — [Rasenshuriken]
+rps_35 | COMMON    | PAPER    |   3600 |   3200 |  230 |       4974 | SHINO ABURAME — [Insect Clone]
+rps_36 | COMMON    | SCISSORS |   4150 |   3750 |  280 |       5844 | ZABUZA MOMOCHI — [Water Dragon Jutsu]
+rps_37 | COMMON    | SCISSORS |   3900 |   3500 |  250 |       5438 | KABUTO YAKUSHI — [Chakra Scalpel]
+rps_38 | COMMON    | ROCK     |   4200 |   3800 |  250 |       5872 | KAKUZU — [Earth Grudge Fear]
+rps_39 | COMMON    | SCISSORS |   4050 |   3650 |  280 |       5698 | SASORI — [Puppet: Iron Sand]
+rps_40 | COMMON    | PAPER    |   3850 |   3450 |  240 |       5350 | HAKU — [Ice Crystal Mirrors]
+rps_41 | COMMON    | PAPER    |   3500 |   2950 |  200 |       4568 | IRUKA SENSEI — [Shuriken Barrage]
+rps_42 | COMMON    | PAPER    |   3800 |   3200 |  250 |       5002 | NARUTO UZUMAKI • GENIN — [Shadow Clone Jutsu]
+rps_43 | COMMON    | ROCK     |   3200 |   2700 |  190 |       4190 | KONOHAMARU SARUTOBI — [Shadow Clone Trick]
+rps_44 | COMMON    | ROCK     |   4000 |   3600 |  300 |       5655 | ROCK LEE — [Primary Lotus]
+rps_45 | COMMON    | PAPER    |   4000 |   3650 |  270 |       5684 | DEIDARA — [Exploding Clay: C1]
+rps_46 | COMMON    | ROCK     |   4250 |   3850 |  290 |       6003 | KISAME HOSHIGAKI — [Shark Bomb Jutsu]
+rps_47 | COMMON    | SCISSORS |   3950 |   3550 |  260 |       5524 | HIDAN — [Triple-Bladed Scythe]
+rps_48 | COMMON    | SCISSORS |   3900 |   3400 |  280 |       5336 | SASUKE UCHIHA • GENIN — [Fire Style: Fireball Jutsu]
+rps_49 | COMMON    | PAPER    |   4300 |   3900 |  300 |       6090 | OROCHIMARU • BASE — [Hidden Shadow Snake Hands]
+rps_50 | COMMON    | SCISSORS |   3450 |   3000 |  220 |       4669 | TENTEN — [Weapon Barrage]
+rps_51 | COMMON    | PAPER    |   3600 |   3000 |  230 |       4684 | HINATA HYUGA — [Gentle Fist]
+rps_52 | COMMON    | ROCK     |   3700 |   3100 |  240 |       4843 | CHOJI AKIMICHI — [Human Bullet Tank]
+rps_53 | COMMON    | PAPER    |   3300 |   2800 |  210 |       4364 | INO YAMANAKA — [Mind Transfer Jutsu]
+rps_54 | COMMON    | ROCK     |   3400 |   2900 |  210 |       4510 | SAKURA HARUNO — [Chakra Punch]
+rps_55 | COMMON    | SCISSORS |   4200 |   3800 |  320 |       5974 | KAKASHI HATAKE — [Lightning Blade]
+rps_56 | COMMON    | SCISSORS |   3950 |   3550 |  290 |       5568 | NEJI HYUGA — [Eight Trigrams: 64 Palms]
+rps_57 | COMMON    | ROCK     |   4100 |   3700 |  260 |       5742 | GAARA • SAND — [Sand Shield]
+rps_58 | COMMON    | SCISSORS |   3650 |   3250 |  250 |       5075 | KIBA & AKAMARU — [Fang Over Fang]
+rps_59 | COMMON    | PAPER    |   3500 |   3100 |  240 |       4843 | SHIKAMARU NARA — [Shadow Possession Jutsu]
+--------------------------------------------------------------------------------------------------------------------
+
+7.3 TOP-TIER CARD TACTICAL PROFILES (MYTHIC & LEGENDARY)
+  * RPS_01 — HYUGA CLAN • BYAKUGAN PULSE (MYTHIC)
+      Element: SCISSORS | Crushes: PAPER | Vulnerable To: ROCK
+      Base Stats: 14,600 HP | 13,300 PWR | Attack 'Gentle Fist Astral Pulse' (1340 DMG)
+      Elemental Peak: 21,228 Effective Clash Power | 2,010 Critical Strike Damage
+      WebP Asset: public/cards/rps/rps_01.webp
+  * RPS_02 — UZUMAKI CLAN • SEALING VORTEX (MYTHIC)
+      Element: PAPER | Crushes: ROCK | Vulnerable To: SCISSORS
+      Base Stats: 14,800 HP | 13,500 PWR | Attack 'Crimson Sealing Chains' (1380 DMG)
+      Elemental Peak: 21,576 Effective Clash Power | 2,070 Critical Strike Damage
+      WebP Asset: public/cards/rps/rps_02.webp
+  * RPS_03 — SENJU CLAN • PRIMORDIAL WOOD (MYTHIC)
+      Element: ROCK | Crushes: SCISSORS | Vulnerable To: PAPER
+      Base Stats: 15,100 HP | 13,800 PWR | Attack 'Primordial Nature Surge' (1420 DMG)
+      Elemental Peak: 22,069 Effective Clash Power | 2,130 Critical Strike Damage
+      WebP Asset: public/cards/rps/rps_03.webp
+  * RPS_04 — OTSUTSUKI CLAN • CELESTIAL VOID (MYTHIC)
+      Element: PAPER | Crushes: ROCK | Vulnerable To: SCISSORS
+      Base Stats: 15,500 HP | 14,200 PWR | Attack 'Truth-Seeker Void Rift' (1490 DMG)
+      Elemental Peak: 22,750 Effective Clash Power | 2,235 Critical Strike Damage
+      WebP Asset: public/cards/rps/rps_04.webp
+  * RPS_05 — UCHIHA CLAN • CRIMSON ECLIPSE (MYTHIC)
+      Element: SCISSORS | Crushes: PAPER | Vulnerable To: ROCK
+      Base Stats: 14,900 HP | 13,600 PWR | Attack 'Eclipse & Susanoo Aura' (1400 DMG)
+      Elemental Peak: 21,750 Effective Clash Power | 2,100 Critical Strike Damage
+      WebP Asset: public/cards/rps/rps_05.webp
+  * RPS_06 — MADARA UCHIHA • SIX PATHS (LEGENDARY)
+      Element: ROCK | Crushes: SCISSORS | Vulnerable To: PAPER
+      Base Stats: 15,000 HP | 13,800 PWR | Attack 'Infinite Tsukuyomi Orb' (1450 DMG)
+      Elemental Peak: 22,112 Effective Clash Power | 2,175 Critical Strike Damage
+      WebP Asset: public/cards/rps/rps_06.webp
+  * RPS_07 — SASUKE UCHIHA • RINNEGAN (LEGENDARY)
+      Element: SCISSORS | Crushes: PAPER | Vulnerable To: ROCK
+      Base Stats: 14,400 HP | 13,100 PWR | Attack 'Indra's Arrow Lightning' (1340 DMG)
+      Elemental Peak: 20,938 Effective Clash Power | 2,010 Critical Strike Damage
+      WebP Asset: public/cards/rps/rps_07.webp
+  * RPS_08 — NARUTO UZUMAKI • SIX PATHS (LEGENDARY)
+      Element: SCISSORS | Crushes: PAPER | Vulnerable To: ROCK
+      Base Stats: 14,500 HP | 13,200 PWR | Attack 'Six Paths Rasenshuriken' (1350 DMG)
+      Elemental Peak: 21,098 Effective Clash Power | 2,025 Critical Strike Damage
+      WebP Asset: public/cards/rps/rps_08.webp
+  * RPS_09 — HASHIRAMA SENJU • GOD OF SHINOBI (LEGENDARY)
+      Element: ROCK | Crushes: SCISSORS | Vulnerable To: PAPER
+      Base Stats: 14,300 HP | 13,000 PWR | Attack 'Sage Art: Wood Golem' (1320 DMG)
+      Elemental Peak: 20,764 Effective Clash Power | 1,980 Critical Strike Damage
+      WebP Asset: public/cards/rps/rps_09.webp
+
+================================================================================================
+SECTION 08 :: UNIFIED CROSS-GAME META ECONOMY — ROYALE COINS, XP PROGRESSION & BOOSTER PACK GACHA
+================================================================================================
+
+8.1 ROYALE COINS ECONOMY (calculateMatchCoins)
+Every player begins with a 250 Royale Coin starter vault (enough to tear open 2 Shinobi
+Booster Packs immediately and still have 50 Coins banked toward their 3rd pack).
+
+  Coin Earning Rates:
+    - UNO: Shadow Royale 1st Place (Champion) : +100 Coins
+    - UNO: Shadow Royale 2nd Place (Silver)   : + 65 Coins
+    - UNO: Shadow Royale 3rd Place (Bronze)   : + 45 Coins
+    - UNO: Shadow Royale 4th Place (Finish)   : + 30 Coins
+    - Shinobi Clash BO5 Victory               : + 85 Coins
+    - Shinobi Clash BO5 Participation / Draw  : + 35 Coins
+    - Low-Balance Safety Relief (< 100 Coins) : +100 Free Starter Bonus button in Packs tab
+
+8.2 SHINOBI BOOSTER PACK GACHA ODDS (openShinobiPack)
+  Cost per Pack: 100 Royale Coins (SHINOBI_PACK_COST = 100)
+  Contents: 3 Guaranteed Unique Cards per pack (no duplicate cards inside the same pack).
+
+  Slot 1 & Slot 2 Drop Table (Standard Slots):
+    - Common    : 46.0% (roll 0.540 - 1.000)
+    - Uncommon  : 34.0% (roll 0.200 - 0.540)
+    - Rare      : 14.0% (roll 0.060 - 0.200)
+    - Legendary :  4.5% (roll 0.015 - 0.060)
+    - Mythic    :  1.5% (roll 0.000 - 0.015)
+
+  Slot 3 Drop Table (GUARANTEED FOIL RARE+ SLOT):
+    - Rare      : 62.0% (roll 0.380 - 1.000)
+    - Legendary : 26.0% (roll 0.120 - 0.380)
+    - Mythic    : 12.0% (roll 0.000 - 0.120)
+
+  Interactive Pack Reveal UX:
+    - Opening a pack spawns 3 sealed metallic cards (Slots 1-2 Crimson, Slot 3 Gold Foil).
+    - Players tap each card individually for a 3D spring flip + rarity sound cue (Victory
+      Fanfare chimes on Legendary/Mythic pulls!) OR tap `REVEAL ALL 3`.
+    - Every revealed card displays a 1-tap `+ EQUIP` button to immediately slot it into the
+      player's active 5-card battle squad, and permanently logs its ID in `collectedRpsIds`.
+
+8.3 AGENT XP & LEVEL PROGRESSION (src/engine/progression.ts)
+  UNO Match XP Formula (`computeMatchXp`):
+    - Base Participation : 45 XP
+    - Victory Bonus      : +95 XP
+    - Specials Played    : +10 XP each (capped cleanly)
+    - UNO Calls          : +15 XP each
+    - Penalties Dealt    : +8 XP per card
+  Shinobi Clash XP Formula:
+    - BO5 Win            : +115 XP
+    - BO5 Loss / Draw    : + 45 XP
+  Leveling Thresholds & Rank Titles:
+    - Level 1  : STREET AGENT     (0 - 149 XP)   [Hints Enabled by Default]
+    - Level 2  : TABLE OPERATIVE  (150 - 349 XP) [Hints Enabled by Default]
+    - Level 3  : FELT TACTICIAN   (350+ XP)      [PRO • NO HINTS Unlocked!]
+    - Level 4+ : Escalating curve (+200 XP step scaling) up through SHADOW SOVEREIGN
+
+================================================================================================
+SECTION 09 :: REAL-GAME UI SHELL & DUAL-VIEWPORT RESPONSIVE ARCHITECTURE (MOBILE VS DESKTOP)
+================================================================================================
+
+9.1 VIEWPORT HOOK (src/ui/hooks/useViewport.ts)
+  - Listens to `window.resize` and `window.orientationchange`.
+  - Exposes `{ width, height, isMobile: width < 768, isCompact: width < 1024 || height < 700 }`.
+  - Paired with `height: 100dvh; overscroll-behavior: none;` in `index.css` so mobile browser
+    URL bars on iOS Safari and Android Chrome never clip the player hand or bottom dock.
+
+9.2 GAME-SHELL HUB ARCHITECTURE (UnoLobby.tsx)
+  Region 1 — Top Status Strip (56px Mobile / 62px Desktop):
+    - Left  : Compact Agent Crest Pill (Avatar + SVG Level Progress Ring + Codename + Wins).
+    - Center: 'SHADOW ROYALE ARCADE' engraved crest (Desktop only to preserve mobile breathing room).
+    - Right : Clickable Royale Coins Pill (jumps straight to Booster Packs) + Live Online
+              Presence Counter Pill (jumps to World Chat) + Audio Mute circle.
+  Region 2 — Dual-Game Cartridge Selector:
+    - Metallic segmented toggle switching smoothly (`layoutId='gameModePill'`) between
+      `UNO ROYALE` (Emerald/Gold Lounge backdrop) and `SHINOBI RPS (59)` (Crimson/Obsidian
+      Shinobi backdrop) without page reloads.
+  Region 3 — Live Visual Showcase & Tactile Launch Deck:
+    - UNO Stage: 5 interactive fanned embossed Chaos cards + live tooltip pill + big beveled
+      `PLAY SOLO ARENA` trigger + `CREATE SQUAD ROOM` + inline `ROOM CODE + JOIN` + compact
+      expandable `RULES & BACKS` drawer.
+    - Shinobi Stage: 3 real eager-loaded Mythic/Legendary WebP cards fanned with rarity halos
+      + `ENTER SHINOBI ARENA` + `OPEN PACKS` + `59-CARD VAULT`.
+  Region 4 — Native 5-Tab Bottom Game Dock:
+    - Mobile (`< 768px`): Fixed full-width rounded top dock (`ARENA`, `ROOMS`, `PACKS`,
+      `CHAT`, `RANKS`) in a 5-column CSS grid with `env(safe-area-inset-bottom)` padding.
+    - Desktop (`>= 768px`): Centered floating pill dock (`width: min(560px, 92vw)`).
+
+9.3 DUAL-GEOMETRY UNO TABLE (UnoTable.tsx)
+  Why v4 failed on mobile: Fixed `left: 20px / right: 20px` opponents collided straight onto
+  the center Draw Deck, and `maxWidth: calc(100vw - 270px)` crushed the player hand to 120px.
+
+  v5 Mobile Geometry (`isMobile === true`, strict vertical flexbox):
+    1. Top Slim Bar (44px): Compact Mode/Hints toggle + Turn/Timer pill + Mute/Exit icons.
+    2. Horizontal Opponent Rail: `gridTemplateColumns: repeat(opponents.length, minmax(0, 1fr))`
+       — displays ALL 1-3 rivals side-by-side in sleek compact chips with Avatar, Active Turn
+       border glow, `PLAYING...` / `🏆 #1` status, and bold Card Count badge. ZERO deck overlap!
+    3. Unobstructed Center Felt (`flex: 1`): `md` Draw Deck + Suit Compass + `md` Discard Pile
+       + single-line Action Feed ticker + Keep & Pass prompt.
+    4. Thumb Action Strip (above cards): Inline `TableCommsBar` (`CHAT`, `VOICE`) on the left;
+       `CATCH!` and glowing gold `UNO!` on the right. Chat drawer opens cleanly above the strip.
+    5. 100% Full-Width Touch Hand: Smooth horizontal scroll (`no-scrollbar`) of `sm` embossed
+       cards spanning the full viewport width, plus safe-area player footer.
+
+  v5 Desktop Geometry (`isMobile === false`, classic casino table):
+    - Preserves Left/Top/Right opponent seats with fanned mini card backs, `lg` Draw/Discard
+      piles, overhead dynamic active-seat spotlight cone, bottom-left Comms Dock, bottom-right
+      UNO!/CATCH!, and wide centered bottom fanned `md` hand.
+
+================================================================================================
+SECTION 10 :: VISUAL DIRECTION, DESIGN TOKENS, CSS KEYFRAMES, PARTICLES & CARD RENDERING
+================================================================================================
+
+10.1 DESIGN TOKENS (:root in src/index.css)
+  Background Surfaces:
+    --bg-obsidian    : #06090D (Deep casino obsidian base)
+    --bg-mahogany    : #1A100C (Warm walnut accent tone)
+    --bg-panel       : rgba(12, 16, 21, 0.88) (Velvet frosted surface)
+    --bg-elevated    : rgba(20, 27, 35, 0.94) (Elevated interactive frame)
+  Metallics & Semantic Accents:
+    --brass-gold     : #E5B95C | --brass-bright   : #FDE68A
+    --emerald-velvet : #10B981 | --crimson-seal   : #E11D48
+  UNO Card Suits:
+    --suit-red       : #DC2626 | --suit-blue      : #2563EB
+    --suit-green     : #16A34A | --suit-yellow    : #EAB308
+    --card-ivory     : #FAF8F2 (Warm tactile linen card border)
+  Typography Scale:
+    --font-crest     : 'Cinzel', serif (Engraved royale titles & UNO shout)
+    --font-display   : 'Chakra Petch', sans-serif (Tactile arcade triggers & scores)
+    --font-body      : 'Plus Jakarta Sans', system-ui, sans-serif (Clean UI readability)
+    --font-mono      : 'JetBrains Mono', monospace (Telemetry, timers, stats, room codes)
+
+10.2 GPU-COMPOSITING KEYFRAME LIBRARY
+  - slowOrbitCw / slowOrbitCcw : 24s linear infinite transform rotation for active table direction.
+  - invalidCardShake           : 320ms tactile horizontal rejection shudder for illegal card taps.
+  - tableImpactShake           : 450ms damped rotational camera impact on +4/+6/Duel/Swap/RPS hits.
+  - packGlowPulse              : 2.2s golden aura breath on unopened Shinobi Booster Packs.
+  - clashBeamFlash             : 650ms radial elemental explosion during Shinobi Phase 2 impact.
+
+10.3 HTML5 CANVAS PARTICLE ENGINE (src/ui/components/TableParticles.tsx)
+  - Renders on a pointer-events-none fullscreen `<canvas>` backed by `requestAnimationFrame`.
+  - Maintains 24 gentle ambient golden dust motes drifting across the felt.
+  - Exposes imperative `burst(xRatio, yRatio, hexColor, count)` via `useImperativeHandle` for
+    zero-React-re-render radial particle bursts on card slams, penalties, UNO calls, and wins.
+
+================================================================================================
+SECTION 11 :: PROCEDURAL ZERO-ASSET WEB AUDIO SYNTHESIZER SPECIFICATION
+================================================================================================
+
+Located in `src/audio/unoSound.ts`. Uses browser-native `AudioContext` (lazy-unlocked on
+first user gesture via `unoSound.unlock()`) to synthesize all 9 tactile sound cues in real time:
+
+  1. playCardSnap()       : Short crisp filtered white-noise transient + 280Hz -> 120Hz body thump
+                            mimicking linen card stock snapping onto felt.
+  2. playDrawTick(index)  : Rapid pitched tick (520Hz + index*42Hz, 45ms decay) fired sequentially
+                            for every card missile in +2/+4/+6 barrages.
+  3. playWildChord()      : Shimmering major-9th triangle/sine triad (330Hz, 415Hz, 494Hz, 659Hz)
+                            with smooth 320ms release for Wild & Booster Pack triggers.
+  4. playSkipBuzz()       : Short low square/sawtooth double-buzz (190Hz -> 145Hz) signaling skip
+                            or illegal card tap.
+  5. playReverseSweep()   : Rising frequency-swept sine/triangle whoosh (260Hz -> 780Hz, 210ms).
+  6. playDuelClang()      : Metallic FM-like dual-oscillator ring (880Hz + 1318Hz + noise burst)
+                            for UNO Sword Duels and Shinobi 3D Clash impacts.
+  7. playSilenceLock()    : Descending muted bandpass thud (420Hz -> 110Hz) when mic/chat is sealed.
+  8. playUnoShout()       : Bright triumphant two-tone brass fanfare stab (587Hz -> 880Hz).
+  9. playCatchAlarm()     : Urgent alternating alert siren (740Hz <-> 520Hz) when catching an
+                            unannounced 1-card UNO lapse.
+ 10. playVictoryFanfare() : 4-note ascending celebratory arpeggio (C5 -> E5 -> G5 -> C6) for
+                            match victories and Mythic/Legendary booster pack flips.
+
+================================================================================================
+SECTION 12 :: MULTIPLAYER NETWORKING — SUPABASE POSTGRESQL, REALTIME CHANNELS & HOST REDACTION
+================================================================================================
+
+12.1 POSTGRESQL TABLES (Supabase Project: idcxkegtirqpqywrhdtl)
+  Table `profiles`:
+    - Stores id (PK), codename, suit_color, gadget (CardBackStyle), matches_played, wins,
+      operative_wins (UNO calls), mole_wins (penalties dealt), tasks_completed (Shared XP),
+      updated_at. Upserted automatically whenever profile updates or a match concludes.
+    - Leaderboard queries top 12 profiles ordered by `tasks_completed DESC`.
+  Table `rooms`:
+    - Stores code (6-char PK), host_id, host_codename, status ('lobby'|'playing'|'finished'),
+      max_players, player_count, settings (HouseRules JSONB), created_at, updated_at.
+    - Open room browser lists rooms with `status = 'lobby'` updated within the last 90 minutes.
+  Table `match_results`:
+    - Immutable audit log of completed solo & squad matches (room_code, mode, winner_faction,
+      win_reason, duration_sec, players JSONB standings).
+
+12.2 SUPABASE REALTIME MULTIPLEXED CHANNELS
+  1. `uno_squad_room:<ROOM_CODE>` (SupabaseRealtimeAdapter):
+     - Presence : Tracks connected human peers `{ id, codename, color, avatarUrl, level,
+                  rankTitle, joinedAt }`. Deterministic host election selects earliest `joinedAt`.
+     - Broadcast `uno_action`     : Guest -> Host action requests (`play_card`, `draw_card`, etc.).
+     - Broadcast `uno_state_sync` : Host -> Targeted Seat redacted `UnoMatchState` snapshots.
+     - Broadcast `uno_chat`       : Live squad text messages & quick taunt bubbles.
+     - Broadcast `voice_signal`   : Targeted WebRTC SDP Offers, Answers, and ICE candidates.
+  2. `uno_world_lounge_v1` (WorldChatClient):
+     - Presence : Global live online user count across the entire game hub.
+     - Broadcast `world_msg`      : Global lounge chat messages with sender level & color.
+  3. `rps_clash_room:<ROOM_CODE>` (RpsArena):
+     - Presence : Tracks 1v1 challenger & active 5-card deck IDs.
+     - Broadcast `rps_start`      : Synchronizes match seed & hands between Host and Guest.
+     - Broadcast `rps_lock`       : Secretly commits round card choice until both players lock.
+
+12.3 PER-SEAT HAND REDACTION (Anti-Peek Security)
+  - Inside `redactStateForPlayer(state, viewerId)` (`src/engine/unoRules.ts`), every seat whose
+    ID !== viewerId has its `hand` array replaced with dummy `{ id: 'hidden_...', color: 'wild',
+    value: '0' }` objects preserving only `cardCount`.
+  - Even if a guest inspects browser DevTools WebSocket frames, opponent cards are NEVER sent
+    over the wire.
+
+================================================================================================
+SECTION 13 :: PEER-TO-PEER GROUP VOICE CHAT — WEBRTC MESH, STUN TRAVERSAL, VAD & SILENCE CARD
+================================================================================================
+
+Implemented in `src/network/voiceMesh.ts` (`VoiceMeshManager`):
+
+13.1 CONNECTION LIFECYCLE
+  1. User taps `JOIN VOICE` / `VOICE ON` inside an Online Squad Room or active Squad Table.
+  2. Browser prompts microphone permission via `navigator.mediaDevices.getUserMedia` with
+     `echoCancellation: true`, `noiseSuppression: true`, and `autoGainControl: true`.
+  3. For every other peer in the room, VoiceMeshManager creates an `RTCPeerConnection`
+     configured with redundant free Google STUN servers:
+       - stun:stun.l.google.com:19302
+       - stun:stun1.l.google.com:19302
+  4. Lexicographic glare avoidance (`localId < peerId`) ensures only one side initiates the
+     SDP offer while the peer responds with an SDP answer over Supabase `voice_signal`.
+  5. Incoming remote `MediaStream` tracks attach to hidden `<audio autoplay playsinline>`
+     elements managed cleanly in memory and torn down on leave/disconnect.
+
+13.2 VOICE ACTIVITY DETECTION (VAD) & HARDWARE SILENCE
+  - Local and remote streams attach to Web Audio `AnalyserNode` instances (`fftSize = 256`).
+  - Every 120ms, RMS signal energy is computed; peers exceeding the speaking threshold emit
+    into `speakingIds: string[]`, lighting up live emerald voice rings around their seat avatar.
+  - Controls: `setMicMuted(bool)`, `setDeafened(bool)`, and `setForcedSilence(bool)` (which
+    automatically engages when struck by the UNO Chaos Silence Card, disabling outbound mic
+    audio tracks until the silence counter expires).
+
+================================================================================================
+SECTION 14 :: SECURITY, PRIVACY, ANTI-PEEK REDACTION & AGENT PROFILE HYGIENE
+================================================================================================
+
+  - Zero Account Lock-In / Zero PII Required: Players receive an anonymous cryptographic local
+    agent ID (`uno_<12-char UUID>`) stored in localStorage (`uno_royale_agent_id_v1`).
+  - Profile Photo Compression: Custom uploaded images in `ProfileModal.tsx` are drawn onto an
+    offscreen 96x96 HTML5 Canvas and exported as compact WebP data URLs (`quality = 0.8`),
+    preventing multi-megabyte base64 bloat in localStorage or presence payloads.
+  - Safe Input Handling (Backspace Protection): `ProfileModal.tsx` tracks backdrop close via
+    `onMouseDown` exclusively on the outer overlay backdrop (`e.target === e.currentTarget`),
+    ensuring dragging text selection or pressing Backspace inside the Codename input NEVER
+    accidentally closes the modal or triggers navigation.
+  - Message Length Sanitization: Squad chat capped at 120 chars; World chat capped at 140 chars;
+    codenames sanitized to uppercase alphanumeric/hyphen/underscore (2-14 chars).
+  - No Secret Leakage: Only public anon Supabase keys (`VITE_SUPABASE_PUBLISHABLE_KEY`) are
+    bundled client-side; zero private service-role keys exist anywhere in the repository.
+
+================================================================================================
+SECTION 15 :: BUILD PIPELINE, VITE CHUNKING, ASSET OPTIMIZATION & CLOUDFLARE PAGES DEPLOYMENT
+================================================================================================
+
+15.1 PRODUCTION CHUNK TOPOLOGY (vite.config.ts)
+  - dist/index.html        (~2.0 KB)  : Entry HTML loading Cinzel, Chakra Petch, Plus Jakarta, JetBrains Mono
+  - dist/assets/index.css  (~5.4 KB)  : Design system tokens, responsive rules, 3D/clash animations
+  - dist/assets/engine.js  (~14.2 KB) : UNO rules, tactical AI, progression, Web Audio synth
+  - dist/assets/rps.js     (~42.8 KB) : 59-card catalog, RPS engine, Booster Packs, RpsArena UI
+  - dist/assets/lobby.js   (~34.0 KB) : Game-Shell Hub, cartridge switcher, rooms, chat, leaderboard
+  - dist/assets/table.js   (~25.9 KB) : Dual-viewport UNO Table & ActionBurstOverlay
+  - dist/assets/modals.js  (~28.1 KB) : ProfileModal, TableCommsBar, UnoVictoryModal
+  - dist/assets/cards.js   (~12.4 KB) : Embossed vector UNO card renderer & TableParticles
+  - dist/assets/services.js(~13.0 KB) : Supabase adapters, World Chat & WebRTC Voice Mesh
+  - Static WebP Art: /art/lounge-bg.webp & /art/table-surface.webp (cached on Cloudflare Edge)
+  - 59 Shinobi Cards: public/cards/rps/rps_01.webp .. rps_59.webp (1.46 MB total on jsDelivr CDN)
+
+15.2 CLOUDFLARE PAGES DIRECT UPLOAD PIPELINE
+  1. Run `npm run typecheck && npm test && npm run build` to verify 0 errors & fresh `dist/`.
+  2. Commit and push all source changes to `origin/main` on GitHub.
+  3. Upload changed `dist/` files to Cloudflare Pages via Direct Upload API:
+       a. Obtain upload JWT via `GET /accounts/{acct}/pages/projects/shadow-protocol/upload-token`.
+       b. Compute SHA-256 hex digest (`slice(0, 32)`) of raw UTF-8 bytes + `base64` encode.
+       c. `POST /pages/assets/upload` -> `POST /pages/assets/upsert-hashes` -> verify `check-missing` == `[]`.
+       d. `POST /accounts/{acct}/pages/projects/shadow-protocol/deployments` with complete JSON
+          manifest mapping every `/...` path to its verified 32-char asset hash.
+       e. Confirm `latest_stage.status === 'success'` on `https://shadow-protocol-bc7.pages.dev`.
+
+================================================================================================
+SECTION 16 :: AUTOMATED TESTING MATRIX — VITEST UNIT SUITE & DUAL-VIEWPORT PLAYWRIGHT E2E
+================================================================================================
+
+16.1 VITEST UNIT TEST MATRIX (5 SUITES / 19 VERIFIED TESTS)
+  Suite 1 — src/engine/__tests__/unoRules.test.ts (7 tests):
+    [T01] Builds 108 Classic and 124 Chaos decks and deals 7 cards per seat with safe start card
+    [T02] Enforces suit/value matching and allows +2 -> +4 -> +6 stacking escalation
+    [T03] Applies pending draw barrage when victim draws without stacking
+    [T04] Executes Swap Hands and Sword Duel Chaos cards accurately
+    [T05] Triggers UNO vulnerability when dropping to 1 card unannounced and applies +2 catch
+    [T06] Keeps 4-player match running through 1st, 2nd, 3rd, and 4th continuous podium ranking
+    [T07] Redacts opponent hands completely in redactStateForPlayer
+  Suite 2 — src/engine/__tests__/rpsEngine.test.ts (6 tests):
+    [T08] Loads all 59 unique Shinobi cards with valid HP, Power, and .webp URLs
+    [T09] Applies 1.45x elemental strike multiplier (Paper Kaguya beats Rock Madara)
+    [T10] Uses Power + Attack Damage tiebreaker on same-element clashes
+    [T11] Executes full Best-of-5 match until 3 wins or 5 rounds completed
+    [T12] Opens 3-card Booster Pack with 3 unique cards and guaranteed Rare/Legendary/Mythic Slot 3
+    [T13] Computes Royale Coin rewards cleanly for UNO 1st-4th ranks and Shinobi RPS outcomes
+  Suite 3 — src/engine/__tests__/hintsAndProfile.test.ts (3 tests):
+    [T14] Enables hints by default for Levels 1-2 unless user toggles hintsDisabled = true
+    [T15] Permanently locks hints OFF for Level 3+ players regardless of preference flag
+    [T16] Validates profile defaults and codename persistence
+  Suite 4 — src/engine/__tests__/unoAi.test.ts (2 tests):
+    [T17] Tactical AI plays legal matching cards and counters penalty stacks when holding draw cards
+    [T18] Tactical AI selects optimal wild color matching majority hand suit
+  Suite 5 — src/engine/__tests__/progression.test.ts (1 test):
+    [T19] Computes XP progression levels, rank titles, and match XP bonuses deterministically
+
+16.2 DUAL-VIEWPORT PLAYWRIGHT LIVE E2E PROTOCOL
+Every release is verified against `https://shadow-protocol-bc7.pages.dev` across TWO browsers:
+  A) Desktop Viewport (1366x820):
+     - Verify 0 console errors & 0 uncaught page errors.
+     - Verify Game-Shell Hub renders UNO Royale & Shinobi Clash cartridge stages cleanly.
+     - Verify Profile Modal Backspace editing (does NOT close modal!).
+     - Verify UNO Solo 4P table (deck, discard, hints toggle, voice button, chat drawer).
+     - Verify Shinobi Clash 3-Phase 3D battle & Booster Pack tear-open reveal.
+  B) Mobile Touch Viewport (390x844, is_mobile=True, has_touch=True):
+     - Verify ZERO horizontal overflow (`document.documentElement.scrollWidth <= 390`).
+     - Verify Bottom 5-Tab Dock fits 100% inside 390px without clipping.
+     - Verify UNO Table Opponent Rail sits cleanly ABOVE the center felt with ZERO overlap.
+     - Verify UNO Player Hand spans 100% width cleanly below Thumb Action Bar.
+     - Verify Shinobi Clash cards load visibly with zero broken images & responsive clash stage.
+
+================================================================================================
+SECTION 17 :: FREE-TIER CAPACITY ENVELOPE, REAL-WORLD POSSIBILITIES & HARD TECHNICAL LIMITS
+================================================================================================
+
+  Component            | Free Tier Quota                      | Production Status
+  ---------------------+--------------------------------------+----------------------------
+  Cloudflare Pages     | Unlimited requests & bandwidth       | Active (shadow-protocol)
+  jsDelivr GitHub CDN  | Unlimited global cached WebP traffic | Active (59 Shinobi cards)
+  Supabase PostgreSQL  | 500 MB DB storage, unlimited API     | Active (profiles/rooms)
+  Supabase Realtime    | 200 concurrent users, 2M msgs/month  | Active (squads/world/rps)
+  Google STUN (WebRTC) | Free public ICE reflection           | Active (P2P voice mesh)
+
+  HONEST FREE-TIER BOUNDARIES:
+    1. Strict Symmetric NATs on Voice: Because free tier has no paid TURN relay server,
+       peer-to-peer WebRTC voice succeeds on ~85% of home Wi-Fi and mobile networks, while
+       restrictive corporate/carrier symmetric NATs may fall back to text squad chat.
+    2. Host Migration: If the Squad Room Host closes their browser mid-match, Supabase
+       Presence elects the next peer in lobby, though an in-flight match restarts cleanly.
+    3. Server-Side Anti-Cheat: Authoritative rules run on the Host's browser rather than a
+       paid Node/Colyseus backend; ideal for friends & casual lobbies at $0/mo.
+
+================================================================================================
+SECTION 18 :: TROUBLESHOOTING RUNBOOK & V6.0 EXPANSION ROADMAP
+================================================================================================
+
+18.1 COMMON TROUBLESHOOTING CHECKS
+  - No Audio Playing on First Tap:
+    Browsers suspend AudioContext until a user gesture. Ensure audio toggle is unmuted and tap
+    any card or button once to trigger `unoSound.unlock()`.
+  - Voice Mic Permission Denied:
+    WebRTC requires HTTPS (satisfied on shadow-protocol-bc7.pages.dev). Check browser site
+    microphone permissions; note that Voice is live inside Online Squad Rooms (not Solo bots).
+  - Room Not Found on Join:
+    Verify the 6-character code matches exact host room code (case-insensitive) and host has
+    not closed the room.
+  - Shinobi Card Art Loading Slowly on 3G:
+    Active 5-card battle hand uses `loading='eager'` while the 59-card Vault uses lazy loading
+    backed by immutable jsDelivr HTTP/3 caching.
+
+18.2 v6.0 FUTURE EXPANSION ROADMAP
+  - [v6.1] Daily Mission Board & 7-Day Login Streak Chests for bonus Royale Coins.
+  - [v6.2] Shinobi Card Fusion & Evolution (combine duplicate pulls to upgrade card aura).
+  - [v6.3] Tournament Bracket Mode (8-player single-elimination UNO & Shinobi cups).
+  - [v6.4] PWA Installable Manifest + Offline Service Worker for instant home-screen launch.
+  - [v6.5] Custom Emote Sticker Wheel & Animated Victory Confetti Themes.
+
+================================================================================================
+APPENDIX A :: EXTENDED TACTICAL DOSSIERS FOR ALL 59 SHINOBI CARDS (MATCHUP MATRIX)
+================================================================================================
+
+Every card below includes its exact elemental matchup, effective 1.45x strike ceiling,
+critical damage output, and optimal deployment slot inside a 5-card Best-of-5 squad:
+
+[01/59] RPS_01 :: HYUGA CLAN • BYAKUGAN PULSE
+        Tier: MYTHIC    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 14,600 | Base PWR 13,300 | Signature 'Gentle Fist Astral Pulse' (1340 DMG)
+        Clash Math: Neutral Total = 14,640 | 1.45x Elemental Peak = 21,228 | Crit Strike = 2,010
+        Squad Role: Anchor Finisher (Save for Round 3-5 decider) | CDN File: rps_01.webp
+
+[02/59] RPS_02 :: UZUMAKI CLAN • SEALING VORTEX
+        Tier: MYTHIC    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 14,800 | Base PWR 13,500 | Signature 'Crimson Sealing Chains' (1380 DMG)
+        Clash Math: Neutral Total = 14,880 | 1.45x Elemental Peak = 21,576 | Crit Strike = 2,070
+        Squad Role: Anchor Finisher (Save for Round 3-5 decider) | CDN File: rps_02.webp
+
+[03/59] RPS_03 :: SENJU CLAN • PRIMORDIAL WOOD
+        Tier: MYTHIC    | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 15,100 | Base PWR 13,800 | Signature 'Primordial Nature Surge' (1420 DMG)
+        Clash Math: Neutral Total = 15,220 | 1.45x Elemental Peak = 22,069 | Crit Strike = 2,130
+        Squad Role: Anchor Finisher (Save for Round 3-5 decider) | CDN File: rps_03.webp
+
+[04/59] RPS_04 :: OTSUTSUKI CLAN • CELESTIAL VOID
+        Tier: MYTHIC    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 15,500 | Base PWR 14,200 | Signature 'Truth-Seeker Void Rift' (1490 DMG)
+        Clash Math: Neutral Total = 15,690 | 1.45x Elemental Peak = 22,750 | Crit Strike = 2,235
+        Squad Role: Anchor Finisher (Save for Round 3-5 decider) | CDN File: rps_04.webp
+
+[05/59] RPS_05 :: UCHIHA CLAN • CRIMSON ECLIPSE
+        Tier: MYTHIC    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 14,900 | Base PWR 13,600 | Signature 'Eclipse & Susanoo Aura' (1400 DMG)
+        Clash Math: Neutral Total = 15,000 | 1.45x Elemental Peak = 21,750 | Crit Strike = 2,100
+        Squad Role: Anchor Finisher (Save for Round 3-5 decider) | CDN File: rps_05.webp
+
+[06/59] RPS_06 :: MADARA UCHIHA • SIX PATHS
+        Tier: LEGENDARY | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 15,000 | Base PWR 13,800 | Signature 'Infinite Tsukuyomi Orb' (1450 DMG)
+        Clash Math: Neutral Total = 15,250 | 1.45x Elemental Peak = 22,112 | Crit Strike = 2,175
+        Squad Role: Anchor Finisher (Save for Round 3-5 decider) | CDN File: rps_06.webp
+
+[07/59] RPS_07 :: SASUKE UCHIHA • RINNEGAN
+        Tier: LEGENDARY | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 14,400 | Base PWR 13,100 | Signature 'Indra's Arrow Lightning' (1340 DMG)
+        Clash Math: Neutral Total = 14,440 | 1.45x Elemental Peak = 20,938 | Crit Strike = 2,010
+        Squad Role: Anchor Finisher (Save for Round 3-5 decider) | CDN File: rps_07.webp
+
+[08/59] RPS_08 :: NARUTO UZUMAKI • SIX PATHS
+        Tier: LEGENDARY | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 14,500 | Base PWR 13,200 | Signature 'Six Paths Rasenshuriken' (1350 DMG)
+        Clash Math: Neutral Total = 14,550 | 1.45x Elemental Peak = 21,098 | Crit Strike = 2,025
+        Squad Role: Anchor Finisher (Save for Round 3-5 decider) | CDN File: rps_08.webp
+
+[09/59] RPS_09 :: HASHIRAMA SENJU • GOD OF SHINOBI
+        Tier: LEGENDARY | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 14,300 | Base PWR 13,000 | Signature 'Sage Art: Wood Golem' (1320 DMG)
+        Clash Math: Neutral Total = 14,320 | 1.45x Elemental Peak = 20,764 | Crit Strike = 1,980
+        Squad Role: Anchor Finisher (Save for Round 3-5 decider) | CDN File: rps_09.webp
+
+[10/59] RPS_10 :: KAGUYA OTSUTSUKI • RABBIT GODDESS
+        Tier: RARE      | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 12,100 | Base PWR 10,750 | Signature 'Expansive Truth-Seeker' (1050 DMG)
+        Clash Math: Neutral Total = 11,800 | 1.45x Elemental Peak = 17,110 | Crit Strike = 1,575
+        Squad Role: Mid-Round Breaker (Counter rival aces with 1.45x) | CDN File: rps_10.webp
+
+[11/59] RPS_11 :: SASUKE UCHIHA • MANGEKYOU
+        Tier: RARE      | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 11,600 | Base PWR 10,300 | Signature 'Amaterasu Flames' (990 DMG)
+        Clash Math: Neutral Total = 11,290 | 1.45x Elemental Peak = 16,370 | Crit Strike = 1,485
+        Squad Role: Mid-Round Breaker (Counter rival aces with 1.45x) | CDN File: rps_11.webp
+
+[12/59] RPS_12 :: OBITO UCHIHA • TEN-TAILS
+        Tier: RARE      | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 12,500 | Base PWR 11,100 | Signature 'Truth-Seeking Orbs' (1080 DMG)
+        Clash Math: Neutral Total = 12,180 | 1.45x Elemental Peak = 17,661 | Crit Strike = 1,620
+        Squad Role: Mid-Round Breaker (Counter rival aces with 1.45x) | CDN File: rps_12.webp
+
+[13/59] RPS_13 :: MADARA UCHIHA • EDO TENSEI
+        Tier: RARE      | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 12,800 | Base PWR 11,400 | Signature 'Shattered Heaven Meteor' (1120 DMG)
+        Clash Math: Neutral Total = 12,520 | 1.45x Elemental Peak = 18,154 | Crit Strike = 1,680
+        Squad Role: Mid-Round Breaker (Counter rival aces with 1.45x) | CDN File: rps_13.webp
+
+[14/59] RPS_14 :: MINATO NAMIKAZE • FLYING RAIJIN
+        Tier: RARE      | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 12,900 | Base PWR 11,500 | Signature 'Flying Raijin: Guiding Thunder' (1130 DMG)
+        Clash Math: Neutral Total = 12,630 | 1.45x Elemental Peak = 18,314 | Crit Strike = 1,695
+        Squad Role: Mid-Round Breaker (Counter rival aces with 1.45x) | CDN File: rps_14.webp
+
+[15/59] RPS_15 :: NARUTO UZUMAKI • KCM
+        Tier: RARE      | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 11,500 | Base PWR 10,200 | Signature 'Planetary Rasengan' (980 DMG)
+        Clash Math: Neutral Total = 11,180 | 1.45x Elemental Peak = 16,211 | Crit Strike = 1,470
+        Squad Role: Mid-Round Breaker (Counter rival aces with 1.45x) | CDN File: rps_15.webp
+
+[16/59] RPS_16 :: ITACHI UCHIHA • SUSANOO
+        Tier: RARE      | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 12,400 | Base PWR 11,000 | Signature 'Totsuka Blade Slash' (1060 DMG)
+        Clash Math: Neutral Total = 12,060 | 1.45x Elemental Peak = 17,487 | Crit Strike = 1,590
+        Squad Role: Mid-Round Breaker (Counter rival aces with 1.45x) | CDN File: rps_16.webp
+
+[17/59] RPS_17 :: NAGATO • SIX PATHS
+        Tier: RARE      | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 12,000 | Base PWR 10,700 | Signature 'Chibaku Tensei' (1020 DMG)
+        Clash Math: Neutral Total = 11,720 | 1.45x Elemental Peak = 16,994 | Crit Strike = 1,530
+        Squad Role: Mid-Round Breaker (Counter rival aces with 1.45x) | CDN File: rps_17.webp
+
+[18/59] RPS_18 :: MINATO NAMIKAZE • YELLOW FLASH
+        Tier: UNCOMMON  | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 9,450 | Base PWR 8,150 | Signature 'Flying Raijin: Level 2' (790 DMG)
+        Clash Math: Neutral Total = 8,940 | 1.45x Elemental Peak = 12,963 | Crit Strike = 1,185
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_18.webp
+
+[19/59] RPS_19 :: HASHIRAMA SENJU • FIRST HOKAGE
+        Tier: RARE      | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 12,200 | Base PWR 10,800 | Signature 'Wood Dragon Jutsu' (1040 DMG)
+        Clash Math: Neutral Total = 11,840 | 1.45x Elemental Peak = 17,168 | Crit Strike = 1,560
+        Squad Role: Mid-Round Breaker (Counter rival aces with 1.45x) | CDN File: rps_19.webp
+
+[20/59] RPS_20 :: TSUNADE • FIFTH HOKAGE
+        Tier: UNCOMMON  | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 9,000 | Base PWR 7,600 | Signature 'Heavenly Foot of Pain' (720 DMG)
+        Clash Math: Neutral Total = 8,320 | 1.45x Elemental Peak = 12,064 | Crit Strike = 1,080
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_20.webp
+
+[21/59] RPS_21 :: ROCK LEE • DRUNKEN FIST
+        Tier: UNCOMMON  | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 8,800 | Base PWR 7,500 | Signature 'Drunken Fist Strike' (710 DMG)
+        Clash Math: Neutral Total = 8,210 | 1.45x Elemental Peak = 11,904 | Crit Strike = 1,065
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_21.webp
+
+[22/59] RPS_22 :: ITACHI UCHIHA • AKATSUKI
+        Tier: UNCOMMON  | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 8,900 | Base PWR 7,700 | Signature 'Tsukuyomi: Crow Illusion' (740 DMG)
+        Clash Math: Neutral Total = 8,440 | 1.45x Elemental Peak = 12,238 | Crit Strike = 1,110
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_22.webp
+
+[23/59] RPS_23 :: GAARA • KAZEKAGE
+        Tier: UNCOMMON  | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 9,050 | Base PWR 7,650 | Signature 'Sand Tsunami' (730 DMG)
+        Clash Math: Neutral Total = 8,380 | 1.45x Elemental Peak = 12,151 | Crit Strike = 1,095
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_23.webp
+
+[24/59] RPS_24 :: JIRAIYA • TOAD SAGE
+        Tier: UNCOMMON  | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 9,100 | Base PWR 7,800 | Signature 'Massive Rasengan' (760 DMG)
+        Clash Math: Neutral Total = 8,560 | 1.45x Elemental Peak = 12,412 | Crit Strike = 1,140
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_24.webp
+
+[25/59] RPS_25 :: SHIKAMARU NARA • SHADOW MASTER
+        Tier: UNCOMMON  | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 9,100 | Base PWR 7,900 | Signature 'Shadow Possession Bind' (760 DMG)
+        Clash Math: Neutral Total = 8,660 | 1.45x Elemental Peak = 12,557 | Crit Strike = 1,140
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_25.webp
+
+[26/59] RPS_26 :: MIGHT GUY • EIGHT GATES
+        Tier: UNCOMMON  | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 9,300 | Base PWR 8,000 | Signature 'Hirudora' (780 DMG)
+        Clash Math: Neutral Total = 8,780 | 1.45x Elemental Peak = 12,731 | Crit Strike = 1,170
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_26.webp
+
+[27/59] RPS_27 :: PAIN • DEVA PATH
+        Tier: UNCOMMON  | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 9,600 | Base PWR 8,300 | Signature 'Almighty Push' (810 DMG)
+        Clash Math: Neutral Total = 9,110 | 1.45x Elemental Peak = 13,210 | Crit Strike = 1,215
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_27.webp
+
+[28/59] RPS_28 :: KAKASHI HATAKE • SHARINGAN
+        Tier: UNCOMMON  | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 8,400 | Base PWR 7,300 | Signature 'Lightning Blade' (690 DMG)
+        Clash Math: Neutral Total = 7,990 | 1.45x Elemental Peak = 11,586 | Crit Strike = 1,035
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_28.webp
+
+[29/59] RPS_29 :: OROCHIMARU • SANNIN
+        Tier: UNCOMMON  | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 9,200 | Base PWR 7,750 | Signature 'Summoning: Manda' (750 DMG)
+        Clash Math: Neutral Total = 8,500 | 1.45x Elemental Peak = 12,325 | Crit Strike = 1,125
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_29.webp
+
+[30/59] RPS_30 :: KONAN • PAPER ANGEL
+        Tier: UNCOMMON  | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 9,150 | Base PWR 7,850 | Signature 'Dance of the Shikigami' (770 DMG)
+        Clash Math: Neutral Total = 8,620 | 1.45x Elemental Peak = 12,499 | Crit Strike = 1,155
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_30.webp
+
+[31/59] RPS_31 :: SASUKE UCHIHA • CURSE MARK
+        Tier: UNCOMMON  | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 8,600 | Base PWR 7,400 | Signature 'Chidori: Dark Lightning' (710 DMG)
+        Clash Math: Neutral Total = 8,110 | 1.45x Elemental Peak = 11,760 | Crit Strike = 1,065
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_31.webp
+
+[32/59] RPS_32 :: TOBIRAMA SENJU • SECOND HOKAGE
+        Tier: UNCOMMON  | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 9,800 | Base PWR 8,500 | Signature 'Water Dragon Blast' (840 DMG)
+        Clash Math: Neutral Total = 9,340 | 1.45x Elemental Peak = 13,543 | Crit Strike = 1,260
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_32.webp
+
+[33/59] RPS_33 :: KILLER BEE • EIGHT-TAILS
+        Tier: UNCOMMON  | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 9,700 | Base PWR 8,400 | Signature 'Lariat: Eight-Tails' (820 DMG)
+        Clash Math: Neutral Total = 9,220 | 1.45x Elemental Peak = 13,369 | Crit Strike = 1,230
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_33.webp
+
+[34/59] RPS_34 :: NARUTO UZUMAKI • SAGE MODE
+        Tier: UNCOMMON  | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 8,500 | Base PWR 7,200 | Signature 'Rasenshuriken' (680 DMG)
+        Clash Math: Neutral Total = 7,880 | 1.45x Elemental Peak = 11,426 | Crit Strike = 1,020
+        Squad Role: Tactical Pivot (Force rival element commits) | CDN File: rps_34.webp
+
+[35/59] RPS_35 :: SHINO ABURAME
+        Tier: COMMON    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 3,600 | Base PWR 3,200 | Signature 'Insect Clone' (230 DMG)
+        Clash Math: Neutral Total = 3,430 | 1.45x Elemental Peak = 4,974 | Crit Strike = 345
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_35.webp
+
+[36/59] RPS_36 :: ZABUZA MOMOCHI
+        Tier: COMMON    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 4,150 | Base PWR 3,750 | Signature 'Water Dragon Jutsu' (280 DMG)
+        Clash Math: Neutral Total = 4,030 | 1.45x Elemental Peak = 5,844 | Crit Strike = 420
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_36.webp
+
+[37/59] RPS_37 :: KABUTO YAKUSHI
+        Tier: COMMON    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 3,900 | Base PWR 3,500 | Signature 'Chakra Scalpel' (250 DMG)
+        Clash Math: Neutral Total = 3,750 | 1.45x Elemental Peak = 5,438 | Crit Strike = 375
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_37.webp
+
+[38/59] RPS_38 :: KAKUZU
+        Tier: COMMON    | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 4,200 | Base PWR 3,800 | Signature 'Earth Grudge Fear' (250 DMG)
+        Clash Math: Neutral Total = 4,050 | 1.45x Elemental Peak = 5,872 | Crit Strike = 375
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_38.webp
+
+[39/59] RPS_39 :: SASORI
+        Tier: COMMON    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 4,050 | Base PWR 3,650 | Signature 'Puppet: Iron Sand' (280 DMG)
+        Clash Math: Neutral Total = 3,930 | 1.45x Elemental Peak = 5,698 | Crit Strike = 420
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_39.webp
+
+[40/59] RPS_40 :: HAKU
+        Tier: COMMON    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 3,850 | Base PWR 3,450 | Signature 'Ice Crystal Mirrors' (240 DMG)
+        Clash Math: Neutral Total = 3,690 | 1.45x Elemental Peak = 5,350 | Crit Strike = 360
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_40.webp
+
+[41/59] RPS_41 :: IRUKA SENSEI
+        Tier: COMMON    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 3,500 | Base PWR 2,950 | Signature 'Shuriken Barrage' (200 DMG)
+        Clash Math: Neutral Total = 3,150 | 1.45x Elemental Peak = 4,568 | Crit Strike = 300
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_41.webp
+
+[42/59] RPS_42 :: NARUTO UZUMAKI • GENIN
+        Tier: COMMON    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 3,800 | Base PWR 3,200 | Signature 'Shadow Clone Jutsu' (250 DMG)
+        Clash Math: Neutral Total = 3,450 | 1.45x Elemental Peak = 5,002 | Crit Strike = 375
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_42.webp
+
+[43/59] RPS_43 :: KONOHAMARU SARUTOBI
+        Tier: COMMON    | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 3,200 | Base PWR 2,700 | Signature 'Shadow Clone Trick' (190 DMG)
+        Clash Math: Neutral Total = 2,890 | 1.45x Elemental Peak = 4,190 | Crit Strike = 285
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_43.webp
+
+[44/59] RPS_44 :: ROCK LEE
+        Tier: COMMON    | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 4,000 | Base PWR 3,600 | Signature 'Primary Lotus' (300 DMG)
+        Clash Math: Neutral Total = 3,900 | 1.45x Elemental Peak = 5,655 | Crit Strike = 450
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_44.webp
+
+[45/59] RPS_45 :: DEIDARA
+        Tier: COMMON    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 4,000 | Base PWR 3,650 | Signature 'Exploding Clay: C1' (270 DMG)
+        Clash Math: Neutral Total = 3,920 | 1.45x Elemental Peak = 5,684 | Crit Strike = 405
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_45.webp
+
+[46/59] RPS_46 :: KISAME HOSHIGAKI
+        Tier: COMMON    | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 4,250 | Base PWR 3,850 | Signature 'Shark Bomb Jutsu' (290 DMG)
+        Clash Math: Neutral Total = 4,140 | 1.45x Elemental Peak = 6,003 | Crit Strike = 435
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_46.webp
+
+[47/59] RPS_47 :: HIDAN
+        Tier: COMMON    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 3,950 | Base PWR 3,550 | Signature 'Triple-Bladed Scythe' (260 DMG)
+        Clash Math: Neutral Total = 3,810 | 1.45x Elemental Peak = 5,524 | Crit Strike = 390
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_47.webp
+
+[48/59] RPS_48 :: SASUKE UCHIHA • GENIN
+        Tier: COMMON    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 3,900 | Base PWR 3,400 | Signature 'Fire Style: Fireball Jutsu' (280 DMG)
+        Clash Math: Neutral Total = 3,680 | 1.45x Elemental Peak = 5,336 | Crit Strike = 420
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_48.webp
+
+[49/59] RPS_49 :: OROCHIMARU • BASE
+        Tier: COMMON    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 4,300 | Base PWR 3,900 | Signature 'Hidden Shadow Snake Hands' (300 DMG)
+        Clash Math: Neutral Total = 4,200 | 1.45x Elemental Peak = 6,090 | Crit Strike = 450
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_49.webp
+
+[50/59] RPS_50 :: TENTEN
+        Tier: COMMON    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 3,450 | Base PWR 3,000 | Signature 'Weapon Barrage' (220 DMG)
+        Clash Math: Neutral Total = 3,220 | 1.45x Elemental Peak = 4,669 | Crit Strike = 330
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_50.webp
+
+[51/59] RPS_51 :: HINATA HYUGA
+        Tier: COMMON    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 3,600 | Base PWR 3,000 | Signature 'Gentle Fist' (230 DMG)
+        Clash Math: Neutral Total = 3,230 | 1.45x Elemental Peak = 4,684 | Crit Strike = 345
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_51.webp
+
+[52/59] RPS_52 :: CHOJI AKIMICHI
+        Tier: COMMON    | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 3,700 | Base PWR 3,100 | Signature 'Human Bullet Tank' (240 DMG)
+        Clash Math: Neutral Total = 3,340 | 1.45x Elemental Peak = 4,843 | Crit Strike = 360
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_52.webp
+
+[53/59] RPS_53 :: INO YAMANAKA
+        Tier: COMMON    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 3,300 | Base PWR 2,800 | Signature 'Mind Transfer Jutsu' (210 DMG)
+        Clash Math: Neutral Total = 3,010 | 1.45x Elemental Peak = 4,364 | Crit Strike = 315
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_53.webp
+
+[54/59] RPS_54 :: SAKURA HARUNO
+        Tier: COMMON    | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 3,400 | Base PWR 2,900 | Signature 'Chakra Punch' (210 DMG)
+        Clash Math: Neutral Total = 3,110 | 1.45x Elemental Peak = 4,510 | Crit Strike = 315
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_54.webp
+
+[55/59] RPS_55 :: KAKASHI HATAKE
+        Tier: COMMON    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 4,200 | Base PWR 3,800 | Signature 'Lightning Blade' (320 DMG)
+        Clash Math: Neutral Total = 4,120 | 1.45x Elemental Peak = 5,974 | Crit Strike = 480
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_55.webp
+
+[56/59] RPS_56 :: NEJI HYUGA
+        Tier: COMMON    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 3,950 | Base PWR 3,550 | Signature 'Eight Trigrams: 64 Palms' (290 DMG)
+        Clash Math: Neutral Total = 3,840 | 1.45x Elemental Peak = 5,568 | Crit Strike = 435
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_56.webp
+
+[57/59] RPS_57 :: GAARA • SAND
+        Tier: COMMON    | Element: ROCK     | Beats: SCISSORS (✌️) | Weak To: PAPER (✋)
+        Stats: HP 4,100 | Base PWR 3,700 | Signature 'Sand Shield' (260 DMG)
+        Clash Math: Neutral Total = 3,960 | 1.45x Elemental Peak = 5,742 | Crit Strike = 390
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_57.webp
+
+[58/59] RPS_58 :: KIBA & AKAMARU
+        Tier: COMMON    | Element: SCISSORS | Beats: PAPER (✋)     | Weak To: ROCK (✊)
+        Stats: HP 3,650 | Base PWR 3,250 | Signature 'Fang Over Fang' (250 DMG)
+        Clash Math: Neutral Total = 3,500 | 1.45x Elemental Peak = 5,075 | Crit Strike = 375
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_58.webp
+
+[59/59] RPS_59 :: SHIKAMARU NARA
+        Tier: COMMON    | Element: PAPER    | Beats: ROCK (✊)      | Weak To: SCISSORS (✌️)
+        Stats: HP 3,500 | Base PWR 3,100 | Signature 'Shadow Possession Jutsu' (240 DMG)
+        Clash Math: Neutral Total = 3,340 | 1.45x Elemental Peak = 4,843 | Crit Strike = 360
+        Squad Role: Opening Bait (Draw out opponent high-tier cards) | CDN File: rps_59.webp
+
+
+################################################################################################
+#                                  END OF MASTER ENCYCLOPEDIA                                  #
+################################################################################################

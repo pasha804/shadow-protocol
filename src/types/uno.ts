@@ -162,6 +162,9 @@ export interface PlayerProfile {
   avatarUrl?: string;
   hintsDisabled?: boolean;
   xp: number;
+  coins: number;
+  packsOpened: number;
+  collectedRpsIds: string[];
   matchesPlayed: number;
   wins: number;
   unoCalls: number;

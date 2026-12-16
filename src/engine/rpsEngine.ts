@@ -187,3 +187,54 @@ export function submitRpsRoundCard(
     winner
   };
 }
+
+export const SHINOBI_PACK_COST = 100;
+
+function pickWeightedRarity(rng: () => number, foilSlot: boolean): RpsCard['rarity'] {
+  const roll = rng();
+  if (foilSlot) {
+    if (roll < 0.12) return 'mythic';
+    if (roll < 0.38) return 'legendary';
+    return 'rare';
+  }
+  if (roll < 0.015) return 'mythic';
+  if (roll < 0.06) return 'legendary';
+  if (roll < 0.2) return 'rare';
+  if (roll < 0.54) return 'uncommon';
+  return 'common';
+}
+
+export function openShinobiPack(rng: () => number = Math.random): RpsCard[] {
+  const picked: RpsCard[] = [];
+  const used = new Set<string>();
+
+  for (let slot = 0; slot < 3; slot++) {
+    const targetRarity = pickWeightedRarity(rng, slot === 2);
+    let pool = RPS_CARDS.filter((c) => c.rarity === targetRarity && !used.has(c.id));
+    if (pool.length === 0) {
+      pool = RPS_CARDS.filter((c) => !used.has(c.id));
+    }
+    const idx = Math.floor(rng() * pool.length);
+    const card = pool[Math.min(idx, pool.length - 1)];
+    if (card) {
+      used.add(card.id);
+      picked.push(card);
+    }
+  }
+
+  return picked;
+}
+
+export function calculateMatchCoins(
+  mode: 'uno' | 'rps',
+  won: boolean,
+  rankIndex = won ? 0 : 1
+): number {
+  if (mode === 'rps') {
+    return won ? 85 : 35;
+  }
+  if (won || rankIndex === 0) return 100;
+  if (rankIndex === 1) return 65;
+  if (rankIndex === 2) return 45;
+  return 30;
+}

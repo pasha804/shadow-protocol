@@ -7,6 +7,7 @@ interface UnoVictoryModalProps {
   matchState: UnoMatchState;
   localId: string;
   xpEarned: number;
+  coinsEarned: number;
   totalXpAfter: number;
   leveledUp: boolean;
   isHost: boolean;
@@ -18,6 +19,7 @@ export function UnoVictoryModal({
   matchState,
   localId,
   xpEarned,
+  coinsEarned,
   totalXpAfter,
   leveledUp,
   isHost,
@@ -127,9 +129,14 @@ export function UnoVictoryModal({
                 </span>
               )}
             </div>
-            <span className="font-mono" style={{ fontSize: 12, color: '#34D399', fontWeight: 700 }}>
-              +{xpEarned} XP
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span className="font-mono" style={{ fontSize: 12, color: '#FDE68A', fontWeight: 700 }}>
+                +{coinsEarned} 🪙
+              </span>
+              <span className="font-mono" style={{ fontSize: 12, color: '#34D399', fontWeight: 700 }}>
+                +{xpEarned} XP
+              </span>
+            </div>
           </div>
 
           <div
