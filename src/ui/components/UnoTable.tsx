@@ -81,7 +81,7 @@ export function UnoTable({
   onSendChat,
   onSendWorldChat
 }: UnoTableProps) {
-  const { isMobile } = useViewport();
+  const { isMobile, width: viewportWidth } = useViewport();
   const particlesRef = useRef<TableParticlesHandle | null>(null);
   const [shaking, setShaking] = useState(false);
   const [pendingCard, setPendingCard] = useState<UnoCardModel | null>(null);
@@ -291,8 +291,8 @@ export function UnoTable({
         transition={{ type: 'spring', stiffness: 400, damping: 28 }}
         className="brass-frame"
         style={{
-          padding: '6px 8px',
-          borderRadius: 12,
+          padding: '5px 6px',
+          borderRadius: 11,
           borderColor: isSpeaking
             ? '#10B981'
             : isActive
@@ -300,27 +300,27 @@ export function UnoTable({
             : p.cardCount === 1
             ? '#F6CE6E'
             : 'rgba(229, 185, 92, 0.22)',
-          boxShadow: isActive ? `0 0 16px ${activeSuit.hex}55` : '0 4px 12px rgba(0,0,0,0.45)',
+          boxShadow: isActive ? `0 0 14px ${activeSuit.hex}55` : '0 4px 10px rgba(0,0,0,0.45)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 6,
+          gap: 4,
           minWidth: 0,
           position: 'relative'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
           <AgentAvatar
             avatarUrl={p.avatarUrl}
             codename={p.codename}
             colorHex={palette.hex}
-            size={26}
+            size={22}
           />
           <div style={{ minWidth: 0 }}>
             <div
               className="font-display"
               style={{
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: 700,
                 color: '#FAF8F2',
                 whiteSpace: 'nowrap',
@@ -333,7 +333,7 @@ export function UnoTable({
             <div
               className="font-mono"
               style={{
-                fontSize: 8.5,
+                fontSize: 8,
                 color: isFinished ? '#F6CE6E' : isActive ? '#6EE7B7' : '#9CA3AF',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
@@ -348,8 +348,8 @@ export function UnoTable({
         <div
           className="font-display"
           style={{
-            width: 24,
-            height: 24,
+            width: 22,
+            height: 22,
             borderRadius: '50%',
             flexShrink: 0,
             background: isFinished
@@ -360,7 +360,7 @@ export function UnoTable({
             border: `1.5px solid ${isFinished ? '#F6CE6E' : p.cardCount <= 2 ? '#FB7185' : 'rgba(229,185,92,0.45)'}`,
             display: 'grid',
             placeItems: 'center',
-            fontSize: 11.5,
+            fontSize: 11,
             fontWeight: 700,
             color: p.cardCount <= 2 && !isFinished ? '#FDA4AF' : '#FDE68A'
           }}
@@ -655,31 +655,39 @@ export function UnoTable({
               }
             />
             {isMyTurn && !matchState.lastDrawnPlayableCardId && (
-              <motion.div
-                animate={{ y: [0, -2, 0] }}
-                transition={{ duration: 1.4, repeat: Infinity }}
-                className="font-mono"
+              <div
                 style={{
                   position: 'absolute',
                   bottom: -10,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  padding: '2.5px 9px',
-                  borderRadius: 999,
-                  background: matchState.pendingDrawCount > 0 ? '#E11D48' : '#E5B95C',
-                  color: matchState.pendingDrawCount > 0 ? '#FFF' : '#090D12',
-                  fontSize: 9.5,
-                  fontWeight: 700,
-                  whiteSpace: 'nowrap',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.65)'
+                  left: 0,
+                  right: 0,
+                  display: 'flex',
+                  justifyContent: 'center',
+                  pointerEvents: 'none'
                 }}
               >
-                {matchState.pendingDrawCount > 0
-                  ? `TAKE +${matchState.pendingDrawCount}`
-                  : showHints && playableIds.size === 0
-                  ? 'TAP DRAW'
-                  : 'DRAW'}
-              </motion.div>
+                <motion.div
+                  animate={{ y: [0, -2, 0] }}
+                  transition={{ duration: 1.4, repeat: Infinity }}
+                  className="font-mono"
+                  style={{
+                    padding: '2.5px 9px',
+                    borderRadius: 999,
+                    background: matchState.pendingDrawCount > 0 ? '#E11D48' : '#E5B95C',
+                    color: matchState.pendingDrawCount > 0 ? '#FFF' : '#090D12',
+                    fontSize: 9.5,
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.65)'
+                  }}
+                >
+                  {matchState.pendingDrawCount > 0
+                    ? `TAKE +${matchState.pendingDrawCount}`
+                    : showHints && playableIds.size === 0
+                    ? 'TAP DRAW'
+                    : 'DRAW'}
+                </motion.div>
+              </div>
             )}
           </div>
           <span className="font-mono" style={{ fontSize: 9.5, color: '#D1D5DB', marginTop: 4, textShadow: '0 1px 4px #000' }}>
@@ -784,6 +792,16 @@ export function UnoTable({
     </div>
   );
 
+  const mobileHandNeedsScroll = isMobile && localPlayer.hand.length > 9;
+  const mobileDynamicOverlap = (() => {
+    const count = localPlayer.hand.length;
+    if (count <= 1) return 0;
+    const avail = Math.max(280, viewportWidth - 28);
+    const fitOverlap = Math.floor((avail - count * 64) / (count - 1));
+    // Auto-fit up to 9 cards cleanly on screen; for 10+ cards cap overlap at -28px and allow smooth swipe
+    return Math.max(-28, Math.min(-6, fitOverlap));
+  })();
+
   const playerHandContent = localFinished && matchState.phase === 'active' ? (
     <div
       className="brass-frame"
@@ -829,10 +847,11 @@ export function UnoTable({
       className="no-scrollbar"
       style={{
         display: 'flex',
-        justifyContent: isMobile && localPlayer.hand.length > 6 ? 'flex-start' : 'center',
+        justifyContent: mobileHandNeedsScroll ? 'flex-start' : 'center',
         alignItems: 'flex-end',
         overflowX: 'auto',
-        padding: isMobile ? '18px 16px 4px' : '28px 20px 6px',
+        touchAction: 'pan-x',
+        padding: isMobile ? '18px 14px 4px' : '28px 20px 6px',
         width: '100%'
       }}
     >
@@ -841,17 +860,13 @@ export function UnoTable({
         const centerOffset = idx - (count - 1) / 2;
         const angle = isMobile
           ? count > 1
-            ? centerOffset * Math.min(1.6, 10 / count)
+            ? centerOffset * Math.min(1.1, 7 / count)
             : 0
           : count > 1
           ? centerOffset * Math.min(3.4, 22 / count)
           : 0;
         const overlap = isMobile
-          ? count > 9
-            ? -20
-            : count > 6
-            ? -14
-            : -8
+          ? mobileDynamicOverlap
           : count > 9
           ? -34
           : count > 6
@@ -863,7 +878,7 @@ export function UnoTable({
             key={card.id}
             style={{
               marginLeft: idx === 0 ? 0 : overlap,
-              transform: `translateY(${Math.abs(centerOffset) * (isMobile ? 1.1 : 2.4)}px)`,
+              transform: `translateY(${Math.abs(centerOffset) * (isMobile ? 0.8 : 2.4)}px)`,
               zIndex: idx + 1,
               flexShrink: 0
             }}
@@ -1242,6 +1257,7 @@ export function UnoTable({
                 {localPlayer.codename}
               </span>
               <span>• {localPlayer.hand.length} CARDS</span>
+              {mobileHandNeedsScroll && <span style={{ color: '#FDE68A' }}>• ◀ SWIPE ▶</span>}
               {speakingIds.includes(localId) && <span style={{ color: '#10B981' }}>• MIC</span>}
             </div>
           </div>

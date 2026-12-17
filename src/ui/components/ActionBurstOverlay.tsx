@@ -187,134 +187,145 @@ export function ActionBurstOverlay({
           </>
         )}
 
-      {/* Center Kinetic Callout Banner */}
+      {/* Center Kinetic Callout Banner — Flex-Centered Wrapper Prevents Motion Transform Overwrite */}
       <AnimatePresence>
         {visibleSeq === event.seq && (
-          <motion.div
+          <div
             key={event.seq}
-            initial={{ scale: 0.55, opacity: 0, y: 18 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 1.1, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-            className="brass-frame"
             style={{
               position: 'fixed',
-              top: '23%',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              borderColor:
-                event.kind === 'penalty_barrage' || event.kind === 'uno_caught' || event.kind === 'silenced'
-                  ? '#E11D48'
-                  : event.kind === 'uno_called' || event.kind === 'duel_clash'
-                  ? '#E5B95C'
-                  : suitHex,
-              boxShadow: `0 0 46px ${suitHex}44, 0 20px 50px rgba(0,0,0,0.75)`,
-              borderRadius: 16,
-              padding: '12px 26px',
-              textAlign: 'center',
-              minWidth: 260
+              top: '18%',
+              left: 0,
+              right: 0,
+              display: 'flex',
+              justifyContent: 'center',
+              padding: '0 14px',
+              pointerEvents: 'none',
+              zIndex: 55
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-              {event.kind === 'skipped' && <Ban size={24} color="#E11D48" />}
-              {event.kind === 'reversed' && <RefreshCw size={24} color={suitHex} />}
-              {event.kind === 'silenced' && <VolumeX size={24} color="#E11D48" />}
-              {event.kind === 'swap_hands' && <ArrowLeftRight size={24} color="#34D399" />}
-              {event.kind === 'duel_clash' && <Swords size={24} color="#F6CE6E" />}
-              {(event.kind === 'uno_called' || event.kind === 'penalty_barrage' || event.kind === 'uno_caught') && (
-                <Zap size={24} color="#F6CE6E" />
+            <motion.div
+              initial={{ scale: 0.55, opacity: 0, y: 18 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 1.08, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+              className="brass-frame"
+              style={{
+                borderColor:
+                  event.kind === 'penalty_barrage' || event.kind === 'uno_caught' || event.kind === 'silenced'
+                    ? '#E11D48'
+                    : event.kind === 'uno_called' || event.kind === 'duel_clash'
+                    ? '#E5B95C'
+                    : suitHex,
+                boxShadow: `0 0 42px ${suitHex}44, 0 18px 44px rgba(0,0,0,0.78)`,
+                borderRadius: 16,
+                padding: '11px 18px',
+                textAlign: 'center',
+                width: 'fit-content',
+                maxWidth: 'min(420px, calc(100vw - 28px))'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {event.kind === 'skipped' && <Ban size={21} color="#E11D48" />}
+                {event.kind === 'reversed' && <RefreshCw size={21} color={suitHex} />}
+                {event.kind === 'silenced' && <VolumeX size={21} color="#E11D48" />}
+                {event.kind === 'swap_hands' && <ArrowLeftRight size={21} color="#34D399" />}
+                {event.kind === 'duel_clash' && <Swords size={21} color="#F6CE6E" />}
+                {(event.kind === 'uno_called' || event.kind === 'penalty_barrage' || event.kind === 'uno_caught') && (
+                  <Zap size={21} color="#F6CE6E" />
+                )}
+
+                <span
+                  className="font-crest"
+                  style={{
+                    fontSize: 'clamp(17px, 4.4vw, 30px)',
+                    fontWeight: 800,
+                    letterSpacing: '0.06em',
+                    color:
+                      event.kind === 'penalty_barrage' || event.kind === 'uno_caught'
+                        ? '#FDA4AF'
+                        : event.kind === 'uno_called'
+                        ? '#FDE68A'
+                        : '#FAF8F2'
+                  }}
+                >
+                  {event.kind === 'penalty_barrage'
+                    ? `+${event.count} BARRAGE!`
+                    : event.kind === 'uno_caught'
+                    ? 'CAUGHT! +2'
+                    : event.kind === 'uno_called'
+                    ? 'UNO!!'
+                    : event.kind === 'player_finished'
+                    ? `🏆 #${event.count ?? 1} PLACE LOCKED!`
+                    : event.kind === 'duel_clash'
+                    ? 'SWORD DUEL!'
+                    : event.kind === 'swap_hands'
+                    ? 'HANDS SWAPPED!'
+                    : event.kind === 'silenced'
+                    ? 'SILENCED!'
+                    : event.kind === 'reversed'
+                    ? 'REVERSE!'
+                    : event.kind === 'skipped'
+                    ? 'SKIPPED!'
+                    : `STACK +${event.count}!`}
+                </span>
+              </div>
+
+              {event.duelDetail && actor && target && (
+                <div
+                  style={{
+                    marginTop: 10,
+                    marginBottom: 6,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    gap: 12
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                    <UnoCard
+                      card={{
+                        id: 'duel_challenger',
+                        color: event.duelDetail.loserId === actor.id ? 'red' : 'green',
+                        value: String(event.duelDetail.challengerCardValue) as '0'
+                      }}
+                      size="sm"
+                      playable={event.duelDetail.loserId !== actor.id}
+                      tiltDeg={-6}
+                    />
+                    <span className="font-mono" style={{ fontSize: 10, color: event.duelDetail.loserId === actor.id ? '#FDA4AF' : '#6EE7B7', fontWeight: 700 }}>
+                      {actor.codename.replace(/^BOT-/, '')} {event.duelDetail.loserId === actor.id ? '(+2)' : 'WINS'}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                    <Swords size={22} color="#F6CE6E" />
+                    <span className="font-crest" style={{ fontSize: 11, color: '#FDE68A', fontWeight: 800 }}>
+                      VS
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                    <UnoCard
+                      card={{
+                        id: 'duel_target',
+                        color: event.duelDetail.loserId === target.id ? 'red' : 'blue',
+                        value: String(event.duelDetail.targetCardValue) as '0'
+                      }}
+                      size="sm"
+                      playable={event.duelDetail.loserId !== target.id}
+                      tiltDeg={6}
+                    />
+                    <span className="font-mono" style={{ fontSize: 10, color: event.duelDetail.loserId === target.id ? '#FDA4AF' : '#6EE7B7', fontWeight: 700 }}>
+                      {target.codename.replace(/^BOT-/, '')} {event.duelDetail.loserId === target.id ? '(+2)' : 'WINS'}
+                    </span>
+                  </div>
+                </div>
               )}
 
-              <span
-                className="font-crest"
-                style={{
-                  fontSize: 'clamp(20px, 3.3vw, 32px)',
-                  fontWeight: 800,
-                  letterSpacing: '0.07em',
-                  color:
-                    event.kind === 'penalty_barrage' || event.kind === 'uno_caught'
-                      ? '#FDA4AF'
-                      : event.kind === 'uno_called'
-                      ? '#FDE68A'
-                      : '#FAF8F2'
-                }}
-              >
-                {event.kind === 'penalty_barrage'
-                  ? `+${event.count} BARRAGE!`
-                  : event.kind === 'uno_caught'
-                  ? 'CAUGHT! +2'
-                  : event.kind === 'uno_called'
-                  ? 'UNO!!'
-                  : event.kind === 'player_finished'
-                  ? `🏆 #${event.count ?? 1} PLACE LOCKED!`
-                  : event.kind === 'duel_clash'
-                  ? 'SWORD DUEL!'
-                  : event.kind === 'swap_hands'
-                  ? 'HANDS SWAPPED!'
-                  : event.kind === 'silenced'
-                  ? 'SILENCED!'
-                  : event.kind === 'reversed'
-                  ? 'REVERSE!'
-                  : event.kind === 'skipped'
-                  ? 'SKIPPED!'
-                  : `STACK +${event.count}!`}
-              </span>
-            </div>
-
-            {event.duelDetail && actor && target && (
-              <div
-                style={{
-                  marginTop: 12,
-                  marginBottom: 6,
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  gap: 18
-                }}
-              >
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-                  <UnoCard
-                    card={{
-                      id: 'duel_challenger',
-                      color: event.duelDetail.loserId === actor.id ? 'red' : 'green',
-                      value: String(event.duelDetail.challengerCardValue) as '0'
-                    }}
-                    size="sm"
-                    playable={event.duelDetail.loserId !== actor.id}
-                    tiltDeg={-6}
-                  />
-                  <span className="font-mono" style={{ fontSize: 10.5, color: event.duelDetail.loserId === actor.id ? '#FDA4AF' : '#6EE7B7', fontWeight: 700 }}>
-                    {actor.codename} {event.duelDetail.loserId === actor.id ? '(+2)' : 'WINS'}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-                  <Swords size={26} color="#F6CE6E" />
-                  <span className="font-crest" style={{ fontSize: 12, color: '#FDE68A', fontWeight: 800 }}>
-                    VS
-                  </span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-                  <UnoCard
-                    card={{
-                      id: 'duel_target',
-                      color: event.duelDetail.loserId === target.id ? 'red' : 'blue',
-                      value: String(event.duelDetail.targetCardValue) as '0'
-                    }}
-                    size="sm"
-                    playable={event.duelDetail.loserId !== target.id}
-                    tiltDeg={6}
-                  />
-                  <span className="font-mono" style={{ fontSize: 10.5, color: event.duelDetail.loserId === target.id ? '#FDA4AF' : '#6EE7B7', fontWeight: 700 }}>
-                    {target.codename} {event.duelDetail.loserId === target.id ? '(+2)' : 'WINS'}
-                  </span>
-                </div>
+              <div className="font-mono" style={{ fontSize: 10.5, color: '#D1D5DB', marginTop: 4, lineHeight: 1.35 }}>
+                {event.message}
               </div>
-            )}
-
-            <div className="font-mono" style={{ fontSize: 11, color: '#D1D5DB', marginTop: 4 }}>
-              {event.message}
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>
