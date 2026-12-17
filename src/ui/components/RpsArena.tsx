@@ -67,15 +67,15 @@ function RpsVisualCard({
   card: RpsCard;
   selected?: boolean;
   disabled?: boolean;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   eager?: boolean;
   defeated?: boolean;
   onClick?: () => void;
 }) {
   const rMeta = RPS_RARITY_META[card.rarity];
   const eMeta = RPS_ELEMENT_META[card.element];
-  const width = size === 'sm' ? 104 : size === 'md' ? 132 : 158;
-  const height = size === 'sm' ? 150 : size === 'md' ? 190 : 228;
+  const width = size === 'xs' ? 88 : size === 'sm' ? 104 : size === 'md' ? 132 : 158;
+  const height = size === 'xs' ? 126 : size === 'sm' ? 150 : size === 'md' ? 190 : 228;
 
   return (
     <motion.button
@@ -130,7 +130,7 @@ function RpsVisualCard({
           background: 'rgba(6, 9, 13, 0.88)',
           border: `1px solid ${eMeta.hex}`,
           color: '#FAF8F2',
-          fontSize: size === 'sm' ? 8 : 9,
+          fontSize: size === 'xs' ? 7 : size === 'sm' ? 8 : 9,
           fontWeight: 700
         }}
       >
@@ -167,7 +167,8 @@ export function RpsArena({
   onOpenPackCommit,
   onClaimBonusCoins
 }: RpsArenaProps) {
-  const { isMobile } = useViewport();
+  const { isMobile, width: viewportWidth } = useViewport();
+  const isNarrow = viewportWidth < 410;
   const [subTab, setSubTab] = useState<'arena' | 'packs' | 'vault'>(initialSubTab);
   const [deckIds, setDeckIds] = useState<string[]>(() => buildBalancedDeck().map((c) => c.id));
   const [match, setMatch] = useState<RpsMatchState | null>(null);
@@ -627,7 +628,7 @@ export function RpsArena({
                   exit={{ opacity: 0 }}
                   style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: isMobile ? 10 : 28 }}>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: isNarrow ? 6 : isMobile ? 10 : 28 }}>
                     <motion.div
                       initial={{ rotateY: 90, opacity: 0 }}
                       animate={{ rotateY: 0, opacity: 1 }}
@@ -638,7 +639,7 @@ export function RpsArena({
                         card={displayClash.p1Card}
                         selected={displayClash.winner === 'p1'}
                         defeated={displayClash.winner === 'p2'}
-                        size={isMobile ? 'sm' : 'md'}
+                        size={isNarrow ? 'xs' : isMobile ? 'sm' : 'md'}
                         eager
                       />
                       <span
@@ -653,7 +654,7 @@ export function RpsArena({
                       </span>
                     </motion.div>
 
-                    <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, minWidth: isMobile ? 74 : 130 }}>
+                    <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, minWidth: isNarrow ? 66 : isMobile ? 74 : 130 }}>
                       <motion.div
                         initial={{ scale: 1.5, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
@@ -698,7 +699,7 @@ export function RpsArena({
                         card={displayClash.p2Card}
                         selected={displayClash.winner === 'p2'}
                         defeated={displayClash.winner === 'p1'}
-                        size={isMobile ? 'sm' : 'md'}
+                        size={isNarrow ? 'xs' : isMobile ? 'sm' : 'md'}
                         eager
                       />
                       <span
@@ -919,7 +920,8 @@ export function RpsArena({
         style={{
           flex: 1,
           overflowY: 'auto',
-          padding: isMobile ? '14px 14px 86px' : '22px 28px 94px',
+          overflowX: 'hidden',
+          padding: isMobile ? '14px 12px 86px' : '22px 28px 94px',
           maxWidth: 1220,
           width: '100%',
           margin: '0 auto',
@@ -931,9 +933,9 @@ export function RpsArena({
         {/* ==================== SUB-TAB 1: BATTLE LAUNCHER ==================== */}
         {subTab === 'arena' && (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.05fr 1.15fr', gap: 18, alignItems: 'start' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 1.05fr) minmax(0, 1.15fr)', gap: 18, alignItems: 'start', width: '100%' }}>
               {/* Left Action Deck */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
                 <button
                   type="button"
                   onClick={startSoloMatch}
@@ -1017,7 +1019,7 @@ export function RpsArena({
                     </button>
                   </div>
                 ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 10 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
                     <button
                       type="button"
                       onClick={createOnlineRoom}
@@ -1109,7 +1111,7 @@ export function RpsArena({
               </div>
 
               {/* Active 5-Card Battle Squad Showcase (Eager loaded!) */}
-              <div className="brass-frame" style={{ padding: isMobile ? 14 : 18, borderRadius: 18 }}>
+              <div className="brass-frame" style={{ padding: isMobile ? 14 : 18, borderRadius: 18, minWidth: 0, width: '100%' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
                   <div>
                     <div className="font-crest" style={{ fontSize: 16, fontWeight: 800, color: '#F6CE6E', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1145,11 +1147,14 @@ export function RpsArena({
                     display: 'flex',
                     gap: 10,
                     overflowX: 'auto',
+                    WebkitOverflowScrolling: 'touch',
+                    touchAction: 'pan-x',
+                    width: '100%',
                     padding: '4px 2px 6px'
                   }}
                 >
                   {deckCards.map((c) => (
-                    <RpsVisualCard key={c.id} card={c} size={isMobile ? 'sm' : 'md'} eager />
+                    <RpsVisualCard key={c.id} card={c} size={isNarrow ? 'xs' : isMobile ? 'sm' : 'md'} eager />
                   ))}
                 </div>
               </div>
@@ -1193,7 +1198,7 @@ export function RpsArena({
                             animate={{ rotateY: 0, scale: 1 }}
                             transition={{ type: 'spring', stiffness: 320, damping: 22 }}
                           >
-                            <RpsVisualCard card={card} size={isMobile ? 'sm' : 'lg'} eager selected={inDeck} />
+                            <RpsVisualCard card={card} size={isNarrow ? 'xs' : isMobile ? 'sm' : 'lg'} eager selected={inDeck} />
                           </motion.div>
                         ) : (
                           <motion.button
@@ -1203,8 +1208,8 @@ export function RpsArena({
                             onClick={() => revealPackSlot(idx)}
                             className="animate-pack-glow"
                             style={{
-                              width: isMobile ? 104 : 158,
-                              height: isMobile ? 150 : 228,
+                              width: isNarrow ? 88 : isMobile ? 104 : 158,
+                              height: isNarrow ? 126 : isMobile ? 150 : 228,
                               borderRadius: 12,
                               border: `2px solid ${idx === 2 ? '#F6CE6E' : '#FB7185'}`,
                               background:
@@ -1410,14 +1415,14 @@ export function RpsArena({
               }}
             >
               {filteredVault.map((card) => (
-                <div key={card.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                <div key={card.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minWidth: 0 }}>
                   <RpsVisualCard
                     card={card}
                     selected={deckIds.includes(card.id)}
-                    size={isMobile ? 'sm' : 'md'}
+                    size={isNarrow ? 'xs' : isMobile ? 'sm' : 'md'}
                     onClick={() => toggleVaultCard(card.id)}
                   />
-                  <div className="font-mono" style={{ fontSize: 9, color: RPS_RARITY_META[card.rarity].hex, textAlign: 'center', maxWidth: isMobile ? 100 : 140, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div className="font-mono" style={{ fontSize: 9, color: RPS_RARITY_META[card.rarity].hex, textAlign: 'center', maxWidth: isNarrow ? 86 : isMobile ? 100 : 140, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {card.name}
                   </div>
                 </div>
